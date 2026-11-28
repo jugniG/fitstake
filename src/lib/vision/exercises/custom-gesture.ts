@@ -30,5 +30,7 @@ export function evaluateHandGesture(lm: Landmark[] | null, gesture: CustomGestur
       distance(indexTip, wrist) > handSize * 1.6 && distance(middleTip, wrist) > handSize * 1.6
   }
 
+  // Hand Landmarker only returns a hand it actually detected, and its points carry no
+  // visibility score, so the pose in-frame check doesn't apply here.
   return { phase: detected ? 'b' : 'a', confidence: 1, visible: true }
 }

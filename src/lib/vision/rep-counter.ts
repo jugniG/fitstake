@@ -34,19 +34,20 @@ export function createRepCounter(opts: RepCounterOptions): RepCounter {
       }
     }
 
-    if (result.phase === phase) {
+    const framePhase = result.phase ?? phase
+    if (framePhase === phase) {
       if (phase === 'b' && nowMs - phaseEnteredMs >= minPhaseMs) sawFlexed = true
       return { phase, reps, repCounted: false, warning: null, confidence: result.confidence }
     }
 
-    if (result.phase === 'b' && phase === 'a') {
+    if (framePhase === 'b' && phase === 'a') {
       phase = 'b'
       phaseEnteredMs = nowMs
       sawFlexed = false
       return { phase, reps, repCounted: false, warning: null, confidence: result.confidence }
     }
 
-    // result.phase === 'a' && phase === 'b'
+    // framePhase === 'a' && phase === 'b'
     const counted = sawFlexed
     phase = 'a'
     phaseEnteredMs = nowMs

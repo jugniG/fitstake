@@ -10,7 +10,7 @@ describe('evaluateLegRaise', () => {
   it('returns not visible when landmarks are null', () => {
     const result = evaluateLegRaise(null)
     expect(result.visible).toBe(false)
-    expect(result.phase).toBe('a')
+    expect(result.phase).toBe(null)
   })
 
   it('detects phase a when legs are horizontal near the floor', () => {

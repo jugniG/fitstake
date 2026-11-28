@@ -28,7 +28,7 @@ export function buildRepCounter(
 }
 
 export * from './types'
-export { angleAt, distance, bestSide } from './geometry'
+export { angleAt, distance, bestSide, bestTrackedSide, isTracked } from './geometry'
 export { createRepCounter } from './rep-counter'
 export { evaluateSquat } from './exercises/squat'
 export { evaluatePushUp } from './exercises/push-up'

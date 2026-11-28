@@ -1,29 +1,28 @@
-import { distance } from '../geometry'
+import { distance, isTracked } from '../geometry'
 import type { FrameEval, Landmark } from '../types'
 
-// Open = wrists above shoulders (y is smaller up the screen) AND ankles spread wider than shoulders.
-export function evaluateJumpingJack(lm: Landmark[] | null): FrameEval {
-  if (!lm) return { phase: 'a', confidence: 0, visible: false }
-  const leftShoulder = lm.at(11)
-  const rightShoulder = lm.at(12)
-  const leftWrist = lm.at(15)
-  const rightWrist = lm.at(16)
-  const leftAnkle = lm.at(27)
-  const rightAnkle = lm.at(28)
-  if (!leftShoulder || !rightShoulder || !leftWrist || !rightWrist || !leftAnkle || !rightAnkle) {
-    return { phase: 'a', confidence: 0, visible: false }
-  }
+// Shoulders, wrists, ankles (left/right).
+const POINTS = [11, 12, 15, 16, 27, 28] as const
 
-  const confidence = Math.min(
-    leftShoulder.visibility ?? 1,
-    rightShoulder.visibility ?? 1,
-    leftWrist.visibility ?? 1,
-    rightWrist.visibility ?? 1,
-    leftAnkle.visibility ?? 1,
-    rightAnkle.visibility ?? 1,
-  )
+// Open = wrists above shoulders (smaller y is higher) AND ankles spread wider than shoulders.
+// Closed = wrists below shoulders AND ankles roughly together. Anything else is in between.
+export function evaluateJumpingJack(lm: Landmark[] | null): FrameEval {
+  if (!lm) return { phase: null, confidence: 0, visible: false }
+  const points = POINTS.map((i) => lm.at(i))
+  if (!points.every((p): p is Landmark => isTracked(p))) {
+    return { phase: null, confidence: 0, visible: false }
+  }
+  const [leftShoulder, rightShoulder, leftWrist, rightWrist, leftAnkle, rightAnkle] = points
+
+  const confidence = Math.min(...points.map((p) => p.visibility ?? 0))
   const shoulderWidth = distance(leftShoulder, rightShoulder) || 0.0001
+  const ankleGap = distance(leftAnkle, rightAnkle)
+
   const armsUp = leftWrist.y < leftShoulder.y - 0.1 && rightWrist.y < rightShoulder.y - 0.1
-  const legsSpread = distance(leftAnkle, rightAnkle) > shoulderWidth * 1.3
-  return { phase: armsUp && legsSpread ? 'b' : 'a', confidence, visible: confidence > 0.5 }
+  const armsDown = leftWrist.y > leftShoulder.y && rightWrist.y > rightShoulder.y
+  const legsSpread = ankleGap > shoulderWidth * 1.3
+  const legsTogether = ankleGap < shoulderWidth * 1.1
+
+  const phase = armsUp && legsSpread ? 'b' : armsDown && legsTogether ? 'a' : null
+  return { phase, confidence, visible: true }
 }

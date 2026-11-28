@@ -82,7 +82,7 @@ describe('evaluateSquat', () => {
   })
 
   it('handles missing or low-visibility landmarks safely', () => {
-    expect(evaluateSquat(null)).toEqual({ phase: 'a', confidence: 0, visible: false })
+    expect(evaluateSquat(null)).toEqual({ phase: null, confidence: 0, visible: false })
 
     const occluded = buildLandmarks({
       25: { visibility: 0.1 },
