@@ -15,7 +15,6 @@ export const env = {
   DODO_WEEKLY_PRODUCT_ID: process.env.DODO_WEEKLY_PRODUCT_ID ?? '',
   DODO_LIFETIME_PRODUCT_ID: process.env.DODO_LIFETIME_PRODUCT_ID ?? '',
   DODO_STAKE_PRODUCT_ID: process.env.DODO_STAKE_PRODUCT_ID ?? '',
-  DODO_LIFETIME_TRIAL_PRODUCT_ID: process.env.DODO_LIFETIME_TRIAL_PRODUCT_ID ?? '',
   CRON_SECRET: process.env.CRON_SECRET ?? '',
   // Server-side environment key (ser.…). Without it every flag uses its fallback value.
   FLAGSMITH_ENVIRONMENT_KEY: process.env.FLAGSMITH_ENVIRONMENT_KEY ?? '',

@@ -6,17 +6,28 @@ export const WEEKLY_PRICE_USD = 2
 export const LIFETIME_PRICE_CENTS = 999
 // Display form, e.g. "9.99".
 export const LIFETIME_PRICE_USD = (LIFETIME_PRICE_CENTS / 100).toFixed(2)
-// Both plans. Weekly uses Dodo's own trial; lifetime authorizes the card and the app charges
-// the lifetime price when the trial ends (Dodo one-time products can't have trials).
+// Free trial, no card. Started from the paywall; the user buys a plan when it ends.
 export const TRIAL_DAYS = 3
 export const TRIAL_MS = TRIAL_DAYS * 24 * 60 * 60 * 1000
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-export type SubscriptionSnapshot = {
-  status: string
-  trialEndsAt: Date | null
-  endsAt: Date | null
+// What user.plan can hold. The webhook writes 'weekly' and 'lifetime'; the trial button 'trial'.
+export type StoredPlan = 'trial' | 'weekly' | 'lifetime'
+
+export function readStoredPlan(value: string | null): StoredPlan | null {
+  return value === 'trial' || value === 'weekly' || value === 'lifetime' ? value : null
+}
+
+// The plan that grants access right now. A trial past its end grants nothing; the row keeps
+// 'trial' until the user buys, which is harmless because this check derives it.
+export function activePlan(
+  plan: StoredPlan | null,
+  trialEndsAt: Date | null,
+  now: Date,
+): StoredPlan | null {
+  if (plan === 'trial') return trialEndsAt && trialEndsAt.getTime() > now.getTime() ? 'trial' : null
+  return plan
 }
 
 export type AppAccessReason =
@@ -28,62 +39,17 @@ export type AppAccessReason =
   | 'running_challenge'
   | 'none'
 
-// Dodo keeps a trial and a scheduled cancellation as `active`, so access stays on until
-// endsAt has actually passed. `on_hold` (failed renewal) turns access off.
-export function subscriptionGrantsAccess(
-  subscription: SubscriptionSnapshot | null,
-  now: Date,
-): boolean {
-  if (!subscription) return false
-  if (subscription.status !== 'active') return false
-  if (subscription.endsAt && subscription.endsAt.getTime() <= now.getTime()) return false
-  return true
-}
-
-function isInTrial(subscription: SubscriptionSnapshot | null, now: Date): boolean {
-  return !!subscription?.trialEndsAt && subscription.trialEndsAt.getTime() > now.getTime()
-}
-
-export type LifetimeTrialStatus = 'trialing' | 'charging' | 'paid' | 'failed' | 'cancelled'
-
-export type LifetimeTrialSnapshot = {
-  status: string
-  trialEndsAt: Date
-}
-
-// A lifetime trial grants access during its 3 days, and past them while the $9.99 charge is
-// due or processing so a slow charge doesn't lock the user out. A trial cancelled before it
-// ends keeps access until the end. A failed charge grants nothing.
-export function lifetimeTrialGrantsAccess(trial: LifetimeTrialSnapshot | null, now: Date): boolean {
-  if (!trial) return false
-  if (trial.status === 'trialing' || trial.status === 'charging') return true
-  if (trial.status === 'cancelled') return trial.trialEndsAt.getTime() > now.getTime()
-  return false
-}
-
-// The $9.99 is charged once, after the trial ends, and only if the user didn't cancel.
-export function lifetimeTrialChargeDue(trial: LifetimeTrialSnapshot | null, now: Date): boolean {
-  return trial?.status === 'trialing' && trial.trialEndsAt.getTime() <= now.getTime()
-}
-
 // A user with a running challenge keeps access after a lapse, so a paywall can never stop them
 // from recording a day and avoiding a charge.
-export function appAccessReason(
-  input: {
-    hasLifetime: boolean
-    subscription: SubscriptionSnapshot | null
-    hasRunningChallenge: boolean
-    lifetimeTrial?: LifetimeTrialSnapshot | null
-    // From the `paywall_enabled` flag; defaults to today's behaviour (paywall on).
-    paywallEnabled?: boolean
-  },
-  now: Date,
-): AppAccessReason {
-  if (input.hasLifetime) return 'lifetime'
-  if (lifetimeTrialGrantsAccess(input.lifetimeTrial ?? null, now)) return 'trial'
-  if (subscriptionGrantsAccess(input.subscription, now)) {
-    return isInTrial(input.subscription, now) ? 'trial' : 'subscribed'
-  }
+export function appAccessReason(input: {
+  plan: StoredPlan | null
+  hasRunningChallenge: boolean
+  // From the `paywall_enabled` flag; only asked when there is no plan.
+  paywallEnabled?: boolean
+}): AppAccessReason {
+  if (input.plan === 'lifetime') return 'lifetime'
+  if (input.plan === 'weekly') return 'subscribed'
+  if (input.plan === 'trial') return 'trial'
   if (input.paywallEnabled === false) return 'paywall_off'
   if (input.hasRunningChallenge) return 'running_challenge'
   return 'none'
@@ -109,12 +75,6 @@ export function newChallengeBlocker(input: {
 
 export function canStartChallenge(reason: AppAccessReason): boolean {
   return newChallengeBlocker({ reason, owedAmount: 0 }) === null
-}
-
-// One trial per user across both plans. Anyone with a weekly subscription row or a lifetime
-// trial row has already used it.
-export function trialDaysForCheckout(hasUsedTrial: boolean): number {
-  return hasUsedTrial ? 0 : TRIAL_DAYS
 }
 
 export type ParsedDodoSubscription = {

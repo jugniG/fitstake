@@ -66,26 +66,6 @@ export function chargeMissedDays(args: {
   })
 }
 
-// The one-time lifetime price, charged when the lifetime trial ends.
-export function chargeLifetimeAfterTrial(args: {
-  subscriptionId: string
-  amountCents: number
-  userId: string
-  trialId: string
-}): Promise<ChargeAttemptResult> {
-  return chargeMandate({
-    subscriptionId: args.subscriptionId,
-    amountCents: args.amountCents,
-    description: 'StakeFit lifetime access',
-    idempotencyKey: `lifetime:${args.trialId}`,
-    metadata: {
-      kind: CHECKOUT_KIND.lifetimeTrialCharge,
-      userId: args.userId,
-      trialId: args.trialId,
-    },
-  })
-}
-
 // Ends a mandate right away so no further charges are possible.
 export async function cancelSubscriptionNow(subscriptionId: string): Promise<void> {
   assertDodoConfigured()

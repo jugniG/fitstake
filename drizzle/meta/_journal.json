@@ -57,6 +57,13 @@
       "when": 1795863924789,
       "tag": "0007_mandate_lost_not_live",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795949690624,
+      "tag": "0008_user_plan",
+      "breakpoints": true
     }
   ]
 }

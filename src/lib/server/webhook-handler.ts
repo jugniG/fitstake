@@ -1,17 +1,7 @@
 import { and, eq, inArray } from 'drizzle-orm'
-import {
-  db,
-  challenge,
-  day,
-  lifetimeAccess,
-  lifetimeTrial,
-  paymentEvent,
-  stakeCharge,
-  user,
-  userSubscription,
-} from '#/db.server'
+import { db, challenge, day, paymentEvent, stakeCharge, user } from '#/db.server'
 import { env } from '#/lib/env'
-import { TRIAL_MS, parseDodoSubscription, subscriptionGrantsAccess } from '#/lib/access'
+import { parseDodoSubscription } from '#/lib/access'
 import type { ParsedDodoSubscription } from '#/lib/access'
 import {
   computeDayWindows,
@@ -50,8 +40,8 @@ export async function handleDodoEvent(
 ): Promise<HandleDodoEventResult> {
   if (!webhookId) throw new Error('Dodo webhook-id header is required.')
 
-  // A Dodo subscription to cancel once the transaction commits: a weekly plan superseded by
-  // lifetime, or a lifetime-trial mandate that has been paid.
+  // A weekly Dodo subscription to cancel once the transaction commits, because the user now
+  // has lifetime.
   let subscriptionToCancel: string | null = null
   try {
     subscriptionToCancel = await db.transaction(async (tx): Promise<string | null> => {
@@ -68,14 +58,14 @@ export async function handleDodoEvent(
           console.error('[webhook] subscription event without id or status:', event.type)
           return null
         }
-        if (isLifetimeTrialMandate(parsed))
-          return handleLifetimeTrialMandate(event.type, parsed, tx)
         if (isStakeMandate(parsed)) {
           await handleMandateEvent(event.type, parsed, tx)
           return null
         }
-        if (isWeeklyPlan(parsed)) return syncWeeklySubscription(event, parsed, tx)
-        console.info('[webhook] ignoring subscription for another product:', parsed.productId)
+        if (parsed.metadata.kind === CHECKOUT_KIND.weekly) {
+          return setWeeklyPlan(event, parsed, tx)
+        }
+        console.info('[webhook] ignoring subscription with kind:', parsed.metadata.kind)
         return null
       }
 
@@ -106,25 +96,9 @@ export async function handleDodoEvent(
   return 'processed'
 }
 
-// Product ids are server-controlled, so they decide the kind; metadata is only a fallback.
-function isLifetimeTrialMandate(parsed: ParsedDodoSubscription): boolean {
-  if (
-    env.DODO_LIFETIME_TRIAL_PRODUCT_ID &&
-    parsed.productId === env.DODO_LIFETIME_TRIAL_PRODUCT_ID
-  ) {
-    return true
-  }
-  return parsed.onDemand && parsed.metadata.kind === CHECKOUT_KIND.lifetimeTrial
-}
-
 function isStakeMandate(parsed: ParsedDodoSubscription): boolean {
   if (env.DODO_STAKE_PRODUCT_ID && parsed.productId === env.DODO_STAKE_PRODUCT_ID) return true
   return parsed.onDemand && parsed.metadata.kind === CHECKOUT_KIND.stakeMandate
-}
-
-function isWeeklyPlan(parsed: ParsedDodoSubscription): boolean {
-  if (env.DODO_WEEKLY_PRODUCT_ID && parsed.productId === env.DODO_WEEKLY_PRODUCT_ID) return true
-  return !parsed.onDemand && parsed.metadata.kind === CHECKOUT_KIND.weekly
 }
 
 function readString(value: unknown): string | null {
@@ -277,171 +251,93 @@ async function activateChallenge(parsed: ParsedDodoSubscription, tx: DbTransacti
   )
 }
 
-// ── Lifetime trial ──
+// ── App plan (user.plan) ──
 
-async function handleLifetimeTrialMandate(
-  type: string,
-  parsed: ParsedDodoSubscription,
-  tx: DbTransaction,
-): Promise<string | null> {
-  const ownerId = await findUserByDodoCustomer(tx, parsed.dodoCustomerId)
-  if (!ownerId) {
-    console.error('[webhook] lifetime trial for unknown customer', parsed.dodoSubscriptionId)
-    return null
-  }
+// Dodo ends a weekly subscription with one of these statuses; only then is the plan removed.
+const WEEKLY_ENDED_STATUSES = new Set(['cancelled', 'expired', 'failed', 'on_hold'])
 
-  const existing = (
+// The user comes from the metadata we wrote when creating the checkout. Locking the row
+// serializes events Dodo sends at the same moment (e.g. active + failed).
+async function lockPlanRow(tx: DbTransaction, userId: string) {
+  return (
     await tx
-      .select()
-      .from(lifetimeTrial)
-      .where(eq(lifetimeTrial.dodoSubscriptionId, parsed.dodoSubscriptionId))
-      .for('update')
-      .limit(1)
-  ).at(0)
-
-  if (type === 'subscription.active') {
-    if (existing) return null
-    // The trial end is set from our clock on activation, not from the client or the payload.
-    await tx
-      .insert(lifetimeTrial)
-      .values({
-        userId: ownerId,
-        dodoSubscriptionId: parsed.dodoSubscriptionId,
-        status: 'trialing',
-        trialEndsAt: new Date(Date.now() + TRIAL_MS),
+      .select({
+        plan: user.plan,
+        planSubscriptionId: user.planSubscriptionId,
+        planEventAt: user.planEventAt,
       })
-      .onConflictDoNothing()
-    return null
-  }
-
-  // Cancelled before the trial ended: keep access until the end and never charge.
-  if (MANDATE_LOST_EVENTS.has(type) && existing?.status === 'trialing') {
-    await tx
-      .update(lifetimeTrial)
-      .set({ status: 'cancelled' })
-      .where(eq(lifetimeTrial.id, existing.id))
-  }
-  return null
-}
-
-async function settleLifetimeTrialPayment(
-  type: string,
-  paymentId: string,
-  payment: Record<string, unknown>,
-  metadata: Record<string, unknown>,
-  tx: DbTransaction,
-): Promise<string | null> {
-  const subscriptionId = readString(payment.subscription_id)
-  const trialId = readString(metadata.trialId)
-  const trial = (
-    await tx
-      .select()
-      .from(lifetimeTrial)
-      .where(
-        subscriptionId
-          ? eq(lifetimeTrial.dodoSubscriptionId, subscriptionId)
-          : eq(lifetimeTrial.id, trialId ?? ''),
-      )
+      .from(user)
+      .where(eq(user.id, userId))
       .for('update')
       .limit(1)
   ).at(0)
-  if (!trial) {
-    console.error('[webhook] lifetime trial payment matches no trial:', paymentId)
-    return null
-  }
-
-  if (type === 'payment.failed') {
-    const reason = readString(payment.error_message) ?? readString(payment.error_code)
-    console.warn(`[webhook] lifetime trial charge ${paymentId} failed: ${reason ?? 'unknown'}`)
-    await tx
-      .update(lifetimeTrial)
-      .set({ status: 'failed', dodoPaymentId: paymentId, failureMessage: reason })
-      .where(and(eq(lifetimeTrial.id, trial.id), eq(lifetimeTrial.status, 'charging')))
-    return null
-  }
-
-  await tx
-    .update(lifetimeTrial)
-    .set({ status: 'paid', dodoPaymentId: paymentId })
-    .where(eq(lifetimeTrial.id, trial.id))
-  await tx
-    .insert(lifetimeAccess)
-    .values({
-      userId: trial.userId,
-      dodoPaymentId: paymentId,
-      amountCents: typeof payment.total_amount === 'number' ? payment.total_amount : null,
-      currency: readString(payment.currency),
-    })
-    .onConflictDoNothing()
-  // Paid: the mandate has done its job. Cancelled after commit like the weekly plan.
-  return trial.dodoSubscriptionId
 }
 
-// ── Weekly plan ──
-
-// Returns the weekly subscription id to cancel after commit when the user already has
-// lifetime access (e.g. bought both in two tabs).
-async function syncWeeklySubscription(
+// Weekly: the subscription status in the payload decides the plan. Returns a subscription to
+// cancel after commit when the user already has lifetime (bought both in two tabs).
+async function setWeeklyPlan(
   event: DodoWebhookEvent,
   parsed: ParsedDodoSubscription,
   tx: DbTransaction,
 ): Promise<string | null> {
-  const ownerId = await findUserByDodoCustomer(tx, parsed.dodoCustomerId)
-  if (!ownerId) {
-    console.error('[webhook] weekly subscription for unknown customer', parsed.dodoSubscriptionId)
+  const userId = readString(parsed.metadata.userId)
+  if (!userId) {
+    console.error(
+      '[webhook] weekly subscription without userId metadata',
+      parsed.dodoSubscriptionId,
+    )
+    return null
+  }
+  const row = await lockPlanRow(tx, userId)
+  if (!row) {
+    console.error('[webhook] weekly subscription for unknown user', userId)
     return null
   }
 
-  // Dodo sends several subscription events at once (e.g. active + failed). Locking the user row
-  // serializes them; locking the subscription row alone doesn't, because before the first
-  // insert there is no row to lock and both events would insert.
-  await tx.select({ id: user.id }).from(user).where(eq(user.id, ownerId)).for('update')
-
-  const existing = (
-    await tx.select().from(userSubscription).where(eq(userSubscription.userId, ownerId)).limit(1)
-  ).at(0)
-
-  const now = new Date()
-  const eventAt = event.timestamp ? new Date(event.timestamp) : null
-  const incoming = { status: parsed.status, trialEndsAt: parsed.trialEndsAt, endsAt: parsed.endsAt }
-  if (existing) {
-    const sameSubscription = existing.dodoSubscriptionId === parsed.dodoSubscriptionId
-    const isStale =
-      sameSubscription &&
-      !!existing.sourceEventAt &&
-      !!eventAt &&
-      eventAt.getTime() < existing.sourceEventAt.getTime()
-    // A superseded subscription's late cancel event must not revoke a newer live one.
-    const wouldRevokeNewer =
-      !sameSubscription &&
-      subscriptionGrantsAccess(existing, now) &&
-      !subscriptionGrantsAccess(incoming, now)
-    if (isStale || wouldRevokeNewer) return null
+  const eventAt = event.timestamp ? new Date(event.timestamp) : new Date()
+  const sameSubscription = row.planSubscriptionId === parsed.dodoSubscriptionId
+  if (sameSubscription && row.planEventAt && eventAt.getTime() < row.planEventAt.getTime()) {
+    return null // an older event delivered late
   }
 
-  const values = {
-    dodoSubscriptionId: parsed.dodoSubscriptionId,
-    status: parsed.status,
-    trialEndsAt: parsed.trialEndsAt,
-    currentPeriodEndsAt: parsed.currentPeriodEndsAt,
-    endsAt: parsed.endsAt,
-    sourceEventAt: eventAt,
-  }
-  if (existing) {
-    await tx.update(userSubscription).set(values).where(eq(userSubscription.id, existing.id))
-  } else {
-    await tx.insert(userSubscription).values({ userId: ownerId, ...values })
-  }
-
-  if (!subscriptionGrantsAccess(incoming, now)) return null
-  const purchase = (
+  if (parsed.status === 'active') {
+    if (row.plan === 'lifetime') return parsed.dodoSubscriptionId
     await tx
-      .select({ id: lifetimeAccess.id })
-      .from(lifetimeAccess)
-      .where(eq(lifetimeAccess.userId, ownerId))
-      .limit(1)
-  ).at(0)
-  return purchase ? parsed.dodoSubscriptionId : null
+      .update(user)
+      .set({ plan: 'weekly', planSubscriptionId: parsed.dodoSubscriptionId, planEventAt: eventAt })
+      .where(eq(user.id, userId))
+    return null
+  }
+
+  // Only the subscription that granted the plan can end it; a stale one can't revoke a newer one.
+  if (WEEKLY_ENDED_STATUSES.has(parsed.status) && row.plan === 'weekly' && sameSubscription) {
+    await tx.update(user).set({ plan: null, planEventAt: eventAt }).where(eq(user.id, userId))
+  }
+  return null
+}
+
+// Lifetime: a succeeded payment for a checkout we created with kind 'lifetime'. Returns the
+// weekly subscription to cancel after commit when the user upgraded.
+async function setLifetimePlan(
+  paymentId: string,
+  metadata: Record<string, unknown>,
+  tx: DbTransaction,
+): Promise<string | null> {
+  const userId = readString(metadata.userId)
+  if (!userId) {
+    console.error('[webhook] lifetime payment without userId metadata', paymentId)
+    return null
+  }
+  const row = await lockPlanRow(tx, userId)
+  if (!row) {
+    console.error('[webhook] lifetime payment for unknown user', userId)
+    return null
+  }
+  await tx
+    .update(user)
+    .set({ plan: 'lifetime', planEventAt: new Date() })
+    .where(eq(user.id, userId))
+  return row.plan === 'weekly' ? row.planSubscriptionId : null
 }
 
 // ── Payments ──
@@ -468,12 +364,8 @@ async function handlePaymentEvent(
     await settleStakePayment(event.type, paymentId, payment, metadata, tx)
     return null
   }
-  if (metadata.kind === CHECKOUT_KIND.lifetimeTrialCharge) {
-    return settleLifetimeTrialPayment(event.type, paymentId, payment, metadata, tx)
-  }
-
-  if (event.type === 'payment.succeeded' && isLifetimePurchase(payment)) {
-    return grantLifetimeAccess(paymentId, payment, tx)
+  if (event.type === 'payment.succeeded' && metadata.kind === CHECKOUT_KIND.lifetime) {
+    return setLifetimePlan(paymentId, metadata, tx)
   }
   return null
 }
@@ -548,44 +440,4 @@ async function settleStakePayment(
       })
       .where(eq(stakeCharge.id, row.id))
   }
-}
-
-function isLifetimePurchase(payment: Record<string, unknown>): boolean {
-  if (!env.DODO_LIFETIME_PRODUCT_ID) return false
-  const cart = Array.isArray(payment.product_cart) ? payment.product_cart : []
-  return cart.some(
-    (item) =>
-      !!item &&
-      typeof item === 'object' &&
-      (item as { product_id?: unknown }).product_id === env.DODO_LIFETIME_PRODUCT_ID,
-  )
-}
-
-async function grantLifetimeAccess(
-  paymentId: string,
-  payment: Record<string, unknown>,
-  tx: DbTransaction,
-): Promise<string | null> {
-  const customer = payment.customer as { customer_id?: unknown } | null | undefined
-  const ownerId = await findUserByDodoCustomer(tx, readString(customer?.customer_id))
-  if (!ownerId) {
-    console.error('[webhook] lifetime payment for unknown customer', paymentId)
-    return null
-  }
-
-  // A second purchase by the same user (two tabs) keeps the first row; access is already granted.
-  await tx
-    .insert(lifetimeAccess)
-    .values({
-      userId: ownerId,
-      dodoPaymentId: paymentId,
-      amountCents: typeof payment.total_amount === 'number' ? payment.total_amount : null,
-      currency: readString(payment.currency),
-    })
-    .onConflictDoNothing()
-
-  const weekly = (
-    await tx.select().from(userSubscription).where(eq(userSubscription.userId, ownerId)).limit(1)
-  ).at(0)
-  return weekly && subscriptionGrantsAccess(weekly, new Date()) ? weekly.dodoSubscriptionId : null
 }

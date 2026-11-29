@@ -1,4 +1,5 @@
 import { createServerFn } from '@tanstack/react-start'
+import { authMiddleware } from '#/lib/auth.middleware'
 import { z } from 'zod'
 import { isValidTimeZone } from '#/lib/challenge'
 import type {
@@ -67,31 +68,39 @@ export type DashboardView = {
 }
 
 export const createChallenge = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator((data: CreateChallengeInput) => createChallengeSchema.parse(data))
-  .handler(async ({ data }) => {
-    return server.createChallengeImpl(data)
+  .handler(async ({ data, context }) => {
+    return server.createChallengeImpl(context.user, data)
   })
 
-export const resumeMandateCheckout = createServerFn({ method: 'POST' }).handler(async () => {
-  return server.resumeMandateCheckoutImpl()
-})
+export const resumeMandateCheckout = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    return server.resumeMandateCheckoutImpl(context.user)
+  })
 
-export const startUpdateCard = createServerFn({ method: 'POST' }).handler(async () => {
-  return server.startUpdateCardImpl()
-})
+export const startUpdateCard = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    return server.startUpdateCardImpl(context.user)
+  })
 
-export const getDashboard = createServerFn({ method: 'GET' }).handler(async () => {
-  return server.getDashboardImpl()
-})
+export const getDashboard = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    return server.getDashboardImpl(context.user)
+  })
 
 const startWorkoutSchema = z.object({
   dayNumber: z.number().int().min(1),
 })
 
 export const startWorkout = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator((data: { dayNumber: number }) => startWorkoutSchema.parse(data))
-  .handler(async ({ data }) => {
-    return server.startWorkoutImpl(data)
+  .handler(async ({ data, context }) => {
+    return server.startWorkoutImpl(context.user, data)
   })
 
 const completeDaySchema = z.object({
@@ -103,6 +112,7 @@ const completeDaySchema = z.object({
 })
 
 export const completeDay = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator(
     (data: {
       dayNumber: number
@@ -112,8 +122,8 @@ export const completeDay = createServerFn({ method: 'POST' })
       sessionToken: string
     }) => completeDaySchema.parse(data),
   )
-  .handler(async ({ data }) => {
-    return server.completeDayImpl(data)
+  .handler(async ({ data, context }) => {
+    return server.completeDayImpl(context.user, data)
   })
 
 const updateRoutineSchema = z.object({
@@ -121,7 +131,8 @@ const updateRoutineSchema = z.object({
 })
 
 export const updateRoutine = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
   .validator((data: { routine: RoutineExercise[] }) => updateRoutineSchema.parse(data))
-  .handler(async ({ data }) => {
-    return server.updateRoutineImpl(data.routine)
+  .handler(async ({ data, context }) => {
+    return server.updateRoutineImpl(context.user, data.routine)
   })

@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, inArray } from 'drizzle-orm'
 import { db, challenge, day, stakeCharge, workoutVerification } from '#/db.server'
-import { ensureSession } from '#/lib/auth.functions'
+import type { AuthUser } from '#/lib/auth.middleware'
 import { env } from '#/lib/env'
 import { newChallengeBlocker } from '#/lib/access'
 import type { ChallengeBlocker } from '#/lib/access'
@@ -28,7 +28,6 @@ const RECORDABLE_STATES = ['active'] as const
 const UNPAID_CHARGE_STATES = ['failed', 'abandoned'] as const
 const MIN_SECONDS_PER_REP = 0.6
 
-type SessionUser = { id: string; email: string; name: string }
 type ChallengeRow = typeof challenge.$inferSelect
 
 function toDayWindow(row: {
@@ -61,16 +60,16 @@ function readRoutine(row: ChallengeRow): RoutineExercise[] {
 
 // Unpaid missed days on the running challenge. An ended challenge has no card left to retry,
 // so its unpaid days can't block a new one.
-async function readChallengeBlocker(userId: string): Promise<ChallengeBlocker> {
+async function readChallengeBlocker(authUser: AuthUser): Promise<ChallengeBlocker> {
   const [{ reason }, unpaid] = await Promise.all([
-    resolveAppAccess(userId),
+    resolveAppAccess(authUser),
     db
       .select({ amountCents: stakeCharge.amountCents })
       .from(stakeCharge)
       .innerJoin(challenge, eq(challenge.id, stakeCharge.challengeId))
       .where(
         and(
-          eq(challenge.userId, userId),
+          eq(challenge.userId, authUser.id),
           eq(challenge.status, 'active'),
           inArray(stakeCharge.status, [...UNPAID_CHARGE_STATES]),
         ),
@@ -85,10 +84,10 @@ const BLOCKER_MESSAGES: Record<Exclude<ChallengeBlocker, null>, string> = {
   owes_charges: 'You have unpaid missed days. Update your card on the dashboard first.',
 }
 
-async function openMandateCheckout(challengeRow: ChallengeRow, sessionUser: SessionUser) {
-  const dodoCustomerId = await ensureDodoCustomer(sessionUser)
+async function openMandateCheckout(challengeRow: ChallengeRow, authUser: AuthUser) {
+  const dodoCustomerId = await ensureDodoCustomer(authUser)
   const checkout = await createStakeMandateCheckout({
-    userId: sessionUser.id,
+    userId: authUser.id,
     dodoCustomerId,
     challengeId: challengeRow.id,
   })
@@ -99,19 +98,16 @@ async function openMandateCheckout(challengeRow: ChallengeRow, sessionUser: Sess
   return checkout.checkoutUrl
 }
 
-export async function createChallengeImpl(data: CreateChallengeInput) {
-  const session = await ensureSession()
-  const sessionUser = session.user as SessionUser
-
+export async function createChallengeImpl(authUser: AuthUser, data: CreateChallengeInput) {
   const existing = await db.query.challenge.findFirst({
-    where: and(eq(challenge.userId, sessionUser.id), inArray(challenge.status, [...LIVE_STATES])),
+    where: and(eq(challenge.userId, authUser.id), inArray(challenge.status, [...LIVE_STATES])),
     orderBy: desc(challenge.createdAt),
   })
   if (existing && existing.status !== 'pending_mandate') {
     throw new Error('You already have a running challenge. Finish it first.')
   }
 
-  const blocker = await readChallengeBlocker(sessionUser.id)
+  const blocker = await readChallengeBlocker(authUser)
   if (blocker) throw new Error(BLOCKER_MESSAGES[blocker])
 
   // An unfinished authorization is replaced, so the user can change their terms before
@@ -138,7 +134,7 @@ export async function createChallengeImpl(data: CreateChallengeInput) {
     ;[created] = await db
       .insert(challenge)
       .values({
-        userId: sessionUser.id,
+        userId: authUser.id,
         exerciseType: primary.exerciseType,
         customGesture: primary.customGesture,
         targetReps: Math.ceil(totalReps / Math.max(1, totalSets)),
@@ -163,7 +159,7 @@ export async function createChallengeImpl(data: CreateChallengeInput) {
   }
 
   try {
-    const checkoutUrl = await openMandateCheckout(created, sessionUser)
+    const checkoutUrl = await openMandateCheckout(created, authUser)
     return { checkoutUrl, challengeId: created.id }
   } catch (error) {
     console.error('[challenge] could not start the card authorization:', error)
@@ -174,11 +170,9 @@ export async function createChallengeImpl(data: CreateChallengeInput) {
 }
 
 // Resumes an unfinished card authorization.
-export async function resumeMandateCheckoutImpl() {
-  const session = await ensureSession()
-  const sessionUser = session.user as SessionUser
+export async function resumeMandateCheckoutImpl(authUser: AuthUser) {
   const existing = await db.query.challenge.findFirst({
-    where: and(eq(challenge.userId, sessionUser.id), eq(challenge.status, 'pending_mandate')),
+    where: and(eq(challenge.userId, authUser.id), eq(challenge.status, 'pending_mandate')),
     orderBy: desc(challenge.createdAt),
   })
   if (!existing) throw new Error('There is no card authorization to finish.')
@@ -187,7 +181,7 @@ export async function resumeMandateCheckoutImpl() {
   }
 
   try {
-    return { checkoutUrl: await openMandateCheckout(existing, sessionUser) }
+    return { checkoutUrl: await openMandateCheckout(existing, authUser) }
   } catch (error) {
     console.error('[challenge] could not resume the card authorization:', error)
     throw new Error('The card authorization page could not be opened. Try again in a moment.')
@@ -195,10 +189,9 @@ export async function resumeMandateCheckoutImpl() {
 }
 
 // Hosted Dodo page to replace a declined card; unpaid days are retried once it succeeds.
-export async function startUpdateCardImpl() {
-  const session = await ensureSession()
+export async function startUpdateCardImpl(authUser: AuthUser) {
   const challengeRow = await db.query.challenge.findFirst({
-    where: and(eq(challenge.userId, session.user.id), eq(challenge.status, 'active')),
+    where: and(eq(challenge.userId, authUser.id), eq(challenge.status, 'active')),
     orderBy: desc(challenge.createdAt),
   })
   if (!challengeRow?.dodoSubscriptionId) {
@@ -216,9 +209,8 @@ export async function startUpdateCardImpl() {
   }
 }
 
-export async function getDashboardImpl(): Promise<DashboardView> {
-  const session = await ensureSession()
-  const userId = session.user.id
+export async function getDashboardImpl(authUser: AuthUser): Promise<DashboardView> {
+  const userId = authUser.id
   const now = new Date()
 
   const latest = await db.query.challenge.findFirst({
@@ -227,7 +219,7 @@ export async function getDashboardImpl(): Promise<DashboardView> {
     columns: { id: true, status: true },
   })
 
-  const blocker = await readChallengeBlocker(userId)
+  const blocker = await readChallengeBlocker(authUser)
 
   // The paywall experiment's early metric: the user reached a dashboard with a challenge the
   // card mandate activated. Sent once per server process per user; the metric counts each user
@@ -303,11 +295,10 @@ export async function getDashboardImpl(): Promise<DashboardView> {
   return { challenge: challengeView, days: daysView, totals, newChallengeBlocker: blocker }
 }
 
-export async function startWorkoutImpl(data: { dayNumber: number }) {
-  const session = await ensureSession()
+export async function startWorkoutImpl(authUser: AuthUser, data: { dayNumber: number }) {
   const challengeRow = await db.query.challenge.findFirst({
     where: and(
-      eq(challenge.userId, session.user.id),
+      eq(challenge.userId, authUser.id),
       inArray(challenge.status, [...RECORDABLE_STATES]),
     ),
     with: { days: true },
@@ -329,7 +320,7 @@ export async function startWorkoutImpl(data: { dayNumber: number }) {
   const startedAtMs = Date.now()
   const token = createWorkoutSessionToken(
     {
-      userId: session.user.id,
+      userId: authUser.id,
       challengeId: challengeRow.id,
       dayNumber: data.dayNumber,
       startedAtMs,
@@ -339,15 +330,17 @@ export async function startWorkoutImpl(data: { dayNumber: number }) {
   return { token, startedAtMs, dayNumber: data.dayNumber, maxDurationMs: WORKOUT_SESSION_MAX_MS }
 }
 
-export async function completeDayImpl(data: {
-  dayNumber: number
-  setsCompleted: number
-  totalReps: number
-  confidence: number
-  sessionToken: string
-}) {
-  const session = await ensureSession()
-  const userId = session.user.id
+export async function completeDayImpl(
+  authUser: AuthUser,
+  data: {
+    dayNumber: number
+    setsCompleted: number
+    totalReps: number
+    confidence: number
+    sessionToken: string
+  },
+) {
+  const userId = authUser.id
 
   const challengeRow = await db.query.challenge.findFirst({
     where: and(eq(challenge.userId, userId), inArray(challenge.status, [...RECORDABLE_STATES])),
@@ -451,10 +444,9 @@ export async function completeDayImpl(data: {
   return { ok: true as const, dayNumber: data.dayNumber }
 }
 
-export async function updateRoutineImpl(newRoutine: RoutineExercise[]) {
-  const session = await ensureSession()
+export async function updateRoutineImpl(authUser: AuthUser, newRoutine: RoutineExercise[]) {
   const active = await db.query.challenge.findFirst({
-    where: and(eq(challenge.userId, session.user.id), inArray(challenge.status, [...LIVE_STATES])),
+    where: and(eq(challenge.userId, authUser.id), inArray(challenge.status, [...LIVE_STATES])),
     orderBy: desc(challenge.createdAt),
   })
   if (!active) throw new Error('No active challenge found to update.')

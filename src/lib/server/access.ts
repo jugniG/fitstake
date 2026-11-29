@@ -1,34 +1,47 @@
 import { createServerFn } from '@tanstack/react-start'
 import { z } from 'zod'
-import type { AppAccessReason } from '#/lib/access'
+import { authMiddleware, freshAuthMiddleware } from '#/lib/auth.middleware'
+import type { AppAccessReason, StoredPlan } from '#/lib/access'
 import * as server from './access.server'
 
 export type AccessPlan = 'weekly' | 'lifetime'
 
-export type CurrentPlan = 'weekly' | 'lifetime_trial' | 'lifetime' | null
-
 export type AppAccess = {
   hasAccess: boolean
   reason: AppAccessReason
-  plan: CurrentPlan
+  // The plan granting access now (an ended trial is null).
+  plan: StoredPlan | null
+  // The user has never started the free trial.
   trialAvailable: boolean
   trialEndsAt: string | null
-  endsAt: string | null
-  // The $9.99 charge at the end of a lifetime trial was declined.
-  lifetimeChargeFailed: boolean
-  // A weekly checkout failed in the last few minutes (e.g. card declined), so the paywall can
-  // stop waiting and say so.
-  recentCheckoutFailed: boolean
 }
 
 const startAccessCheckoutSchema = z.object({ plan: z.enum(['weekly', 'lifetime']) })
 
-export const getAppAccess = createServerFn({ method: 'GET' }).handler(async () => {
-  return server.getAppAccessImpl()
-})
+// Reads the plan from the session cookie (up to 5 minutes old). Fine for page guards.
+export const getAppAccess = createServerFn({ method: 'GET' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    return server.getAppAccessImpl(context.user)
+  })
+
+// Reads the plan from the DB and refreshes the cookie: the paywall must see the plan the
+// webhook just wrote.
+export const getPaywallAccess = createServerFn({ method: 'GET' })
+  .middleware([freshAuthMiddleware])
+  .handler(async ({ context }) => {
+    return server.getAppAccessImpl(context.user)
+  })
 
 export const startAccessCheckout = createServerFn({ method: 'POST' })
+  .middleware([freshAuthMiddleware])
   .validator((data: { plan: AccessPlan }) => startAccessCheckoutSchema.parse(data))
-  .handler(async ({ data }) => {
-    return server.startAccessCheckoutImpl(data.plan)
+  .handler(async ({ data, context }) => {
+    return server.startAccessCheckoutImpl(context.user, data.plan)
+  })
+
+export const startTrial = createServerFn({ method: 'POST' })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    return server.startTrialImpl(context.user)
   })

@@ -41,6 +41,16 @@ export const user = appSchema.table('user', {
   image: text('image'),
   // Dodo's id for this user; every checkout attaches to it so saved cards and subscriptions line up.
   dodoCustomerId: text('dodoCustomerId').unique(),
+  // App plan: 'trial' | 'weekly' | 'lifetime' | null. The only source of payment access.
+  // 'trial' is set by the trial button (no card); 'weekly' and 'lifetime' only by the Dodo
+  // webhook, from the userId and plan we put in the checkout metadata.
+  plan: text('plan'),
+  // Set once when the free trial starts; non-null means the user's one trial is used.
+  trialEndsAt: timestampTz('trialEndsAt'),
+  // The weekly Dodo subscription behind plan 'weekly', so upgrading to lifetime can cancel it.
+  planSubscriptionId: text('planSubscriptionId'),
+  // Timestamp of the webhook event that last set the plan; Dodo can deliver events out of order.
+  planEventAt: timestampTz('planEventAt'),
   createdAt: timestampTz('createdAt').notNull().defaultNow(),
   updatedAt: timestampTz('updatedAt')
     .notNull()
@@ -285,7 +295,7 @@ export const stakeCharge = appSchema.table(
   ],
 )
 
-// Weekly app plan. One row per user, written only by Dodo subscription webhooks.
+// Legacy: superseded by user.plan. Kept so existing rows survive; nothing reads or writes it.
 export const userSubscription = appSchema.table('user_subscription', {
   id: text('id')
     .primaryKey()
@@ -308,7 +318,7 @@ export const userSubscription = appSchema.table('user_subscription', {
     .$onUpdate(() => new Date()),
 })
 
-// One-time $9.99 lifetime purchase, written only by the payment.succeeded webhook.
+// Legacy: superseded by user.plan. Kept so existing rows survive; nothing reads or writes it.
 export const lifetimeAccess = appSchema.table('lifetime_access', {
   id: text('id')
     .primaryKey()
@@ -324,9 +334,8 @@ export const lifetimeAccess = appSchema.table('lifetime_access', {
   createdAt: timestampTz('createdAt').notNull().defaultNow(),
 })
 
-// Lifetime bought with a 3-day trial: the card is authorized as an on-demand mandate and the
-// app charges $9.99 once the trial ends. A paid trial also gets a lifetime_access row; this row
-// stays as the record that the user's one trial is used.
+// Legacy: the card-on-file lifetime trial, replaced by the no-card trial on user.plan. Kept so
+// existing rows survive; nothing reads or writes it.
 export const lifetimeTrial = appSchema.table('lifetime_trial', {
   id: text('id')
     .primaryKey()

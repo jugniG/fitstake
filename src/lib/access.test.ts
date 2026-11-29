@@ -1,126 +1,64 @@
 import { describe, expect, it } from 'vitest'
 import {
+  activePlan,
   appAccessReason,
   canStartChallenge,
-  lifetimeTrialChargeDue,
-  lifetimeTrialGrantsAccess,
   newChallengeBlocker,
   parseDodoSubscription,
-  trialDaysForCheckout,
+  readStoredPlan,
 } from './access'
 
 const now = new Date('2026-06-01T12:00:00Z')
 const later = new Date('2026-06-10T00:00:00Z')
 const earlier = new Date('2026-05-01T00:00:00Z')
 
-const reasonFor = (
-  subscription: { status: string; trialEndsAt: Date | null; endsAt: Date | null } | null,
-  extra: { hasLifetime?: boolean; hasRunningChallenge?: boolean } = {},
-) =>
-  appAccessReason(
-    {
-      hasLifetime: extra.hasLifetime ?? false,
-      subscription,
-      hasRunningChallenge: extra.hasRunningChallenge ?? false,
-    },
-    now,
-  )
+describe('user.plan', () => {
+  it('reads only known plan values', () => {
+    expect(readStoredPlan('weekly')).toBe('weekly')
+    expect(readStoredPlan('lifetime')).toBe('lifetime')
+    expect(readStoredPlan('trial')).toBe('trial')
+    expect(readStoredPlan('lifetime_trial')).toBe(null)
+    expect(readStoredPlan(null)).toBe(null)
+  })
+
+  it('grants a trial only until it ends', () => {
+    expect(activePlan('trial', later, now)).toBe('trial')
+    expect(activePlan('trial', earlier, now)).toBe(null)
+    expect(activePlan('trial', null, now)).toBe(null)
+  })
+
+  it('keeps weekly and lifetime regardless of the trial date', () => {
+    expect(activePlan('weekly', earlier, now)).toBe('weekly')
+    expect(activePlan('lifetime', null, now)).toBe('lifetime')
+    expect(activePlan(null, later, now)).toBe(null)
+  })
+})
 
 describe('app access', () => {
-  it('grants access to an active subscription, as a trial while the trial lasts', () => {
-    expect(reasonFor({ status: 'active', trialEndsAt: later, endsAt: null })).toBe('trial')
-    expect(reasonFor({ status: 'active', trialEndsAt: earlier, endsAt: null })).toBe('subscribed')
-    expect(reasonFor({ status: 'active', trialEndsAt: null, endsAt: null })).toBe('subscribed')
-  })
-
-  it('keeps a scheduled cancellation until the end date, then revokes', () => {
-    expect(reasonFor({ status: 'active', trialEndsAt: null, endsAt: later })).toBe('subscribed')
-    expect(reasonFor({ status: 'active', trialEndsAt: null, endsAt: earlier })).toBe('none')
-  })
-
-  it('denies on-hold, cancelled, failed, expired, pending or missing subscriptions', () => {
-    for (const status of ['on_hold', 'cancelled', 'failed', 'expired', 'pending']) {
-      expect(reasonFor({ status, trialEndsAt: null, endsAt: null })).toBe('none')
-    }
-    expect(reasonFor(null)).toBe('none')
+  it('maps each plan to its reason', () => {
+    expect(appAccessReason({ plan: 'lifetime', hasRunningChallenge: false })).toBe('lifetime')
+    expect(appAccessReason({ plan: 'weekly', hasRunningChallenge: false })).toBe('subscribed')
+    expect(appAccessReason({ plan: 'trial', hasRunningChallenge: false })).toBe('trial')
+    expect(appAccessReason({ plan: null, hasRunningChallenge: false })).toBe('none')
   })
 
   it('lets a lapsed user finish a running challenge but not start one', () => {
-    const reason = reasonFor(null, { hasRunningChallenge: true })
+    const reason = appAccessReason({ plan: null, hasRunningChallenge: true })
     expect(reason).toBe('running_challenge')
     expect(canStartChallenge(reason)).toBe(false)
   })
 
-  it('grants lifetime access forever and prefers it over a dead weekly plan', () => {
-    expect(reasonFor(null, { hasLifetime: true })).toBe('lifetime')
-    expect(
-      reasonFor({ status: 'cancelled', trialEndsAt: null, endsAt: earlier }, { hasLifetime: true }),
-    ).toBe('lifetime')
-  })
-
   it('lets a planless user in when the paywall experiment turns the paywall off', () => {
-    const reason = appAccessReason(
-      { hasLifetime: false, subscription: null, hasRunningChallenge: false, paywallEnabled: false },
-      now,
-    )
+    const reason = appAccessReason({
+      plan: null,
+      hasRunningChallenge: false,
+      paywallEnabled: false,
+    })
     expect(reason).toBe('paywall_off')
     expect(canStartChallenge(reason)).toBe(true)
-    // A paid plan still wins, and the default keeps today's paywall.
     expect(
-      appAccessReason(
-        {
-          hasLifetime: true,
-          subscription: null,
-          hasRunningChallenge: false,
-          paywallEnabled: false,
-        },
-        now,
-      ),
+      appAccessReason({ plan: 'lifetime', hasRunningChallenge: false, paywallEnabled: false }),
     ).toBe('lifetime')
-    expect(reasonFor(null)).toBe('none')
-  })
-
-  it('offers the 3-day trial only once', () => {
-    expect(trialDaysForCheckout(false)).toBe(3)
-    expect(trialDaysForCheckout(true)).toBe(0)
-  })
-})
-
-describe('lifetime trial', () => {
-  const trialFor = (status: string, trialEndsAt: Date) => ({ status, trialEndsAt })
-
-  it('grants trial access during the 3 days and while the $9.99 charge is due or processing', () => {
-    for (const trial of [
-      trialFor('trialing', later),
-      trialFor('trialing', earlier),
-      trialFor('charging', earlier),
-    ]) {
-      expect(
-        appAccessReason(
-          {
-            hasLifetime: false,
-            subscription: null,
-            hasRunningChallenge: false,
-            lifetimeTrial: trial,
-          },
-          now,
-        ),
-      ).toBe('trial')
-    }
-  })
-
-  it('keeps a cancelled trial until it ends, and gives nothing after a failed charge', () => {
-    expect(lifetimeTrialGrantsAccess(trialFor('cancelled', later), now)).toBe(true)
-    expect(lifetimeTrialGrantsAccess(trialFor('cancelled', earlier), now)).toBe(false)
-    expect(lifetimeTrialGrantsAccess(trialFor('failed', later), now)).toBe(false)
-  })
-
-  it('charges only an uncancelled trial whose 3 days are over', () => {
-    expect(lifetimeTrialChargeDue(trialFor('trialing', earlier), now)).toBe(true)
-    expect(lifetimeTrialChargeDue(trialFor('trialing', later), now)).toBe(false)
-    expect(lifetimeTrialChargeDue(trialFor('cancelled', earlier), now)).toBe(false)
-    expect(lifetimeTrialChargeDue(trialFor('charging', earlier), now)).toBe(false)
-    expect(lifetimeTrialChargeDue(null, now)).toBe(false)
   })
 })
 

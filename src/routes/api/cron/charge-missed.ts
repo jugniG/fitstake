@@ -2,7 +2,6 @@ import { timingSafeEqual } from 'node:crypto'
 import { createFileRoute } from '@tanstack/react-router'
 import { env } from '#/lib/env'
 import { chargeAllDueChallenges } from '#/lib/server/stake-charges.server'
-import { chargeAllDueLifetimeTrials } from '#/lib/server/lifetime-trial.server'
 
 function isAuthorized(request: Request): boolean {
   if (!env.CRON_SECRET) return false
@@ -21,9 +20,7 @@ export const Route = createFileRoute('/api/cron/charge-missed')({
         try {
           const now = new Date()
           const stakes = await chargeAllDueChallenges(now)
-          const lifetimeTrials = await chargeAllDueLifetimeTrials(now)
-          const hasErrors = stakes.errors.length > 0 || lifetimeTrials.errors.length > 0
-          return Response.json({ stakes, lifetimeTrials }, { status: hasErrors ? 207 : 200 })
+          return Response.json({ stakes }, { status: stakes.errors.length > 0 ? 207 : 200 })
         } catch (error) {
           console.error('[cron] charge-missed run failed:', error)
           return new Response('Charge run failed', { status: 500 })

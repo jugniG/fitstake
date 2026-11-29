@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { Check, CheckCircle2, Loader2 } from 'lucide-react'
 import { getSession } from '#/lib/auth.functions'
 import { signOut } from '#/lib/auth-client'
-import { getAppAccess, startAccessCheckout } from '#/lib/server/access'
+import { getPaywallAccess, startAccessCheckout, startTrial } from '#/lib/server/access'
 import type { AccessPlan } from '#/lib/server/access'
 import { LIFETIME_PRICE_USD, TRIAL_DAYS, WEEKLY_PRICE_USD } from '#/lib/access'
 import { BrandMark } from '#/components/brand-mark'
@@ -20,7 +20,7 @@ const CONFIRM_MAX_CHECKS = 12
 // How long the "Payment confirmed" banner shows before redirecting.
 const CONFIRMED_REDIRECT_MS = 1200
 
-type ConfirmState = 'idle' | 'confirming' | 'confirmed' | 'failed' | 'timed_out'
+type ConfirmState = 'idle' | 'confirming' | 'confirmed' | 'timed_out'
 
 type PaywallSearch = { checkout?: 'return' }
 
@@ -30,13 +30,12 @@ export const Route = createFileRoute('/paywall')({
   beforeLoad: async ({ search }) => {
     const session = await getSession()
     if (!session) throw redirect({ to: '/login' })
-    const access = await getAppAccess()
+    const access = await getPaywallAccess()
     // On return from checkout the page itself redirects, because only the browser knows whether
     // an onboarding draft is waiting for its card authorization. A server redirect skipped it.
-    const onLifetime = access.plan === 'lifetime' || access.plan === 'lifetime_trial'
     // The paywall_enabled experiment turned the paywall off for this user.
     if (access.reason === 'paywall_off') throw redirect({ to: '/setup' })
-    if (onLifetime && search.checkout !== 'return') {
+    if (access.plan === 'lifetime' && search.checkout !== 'return') {
       throw redirect({ to: '/dashboard' })
     }
     return { access }
@@ -56,7 +55,9 @@ function PaywallPage() {
   )
   const confirming = confirmState === 'confirming'
 
+  const [startingTrial, setStartingTrial] = useState(false)
   const weeklyActive = access.plan === 'weekly'
+  const trialEnded = !access.trialAvailable && access.plan === null
   const [draft, setDraft] = useState<SetupDraft | null>(null)
   useEffect(() => setDraft(readSetupDraft()), [])
   const draftExerciseCount = draft?.exercises.filter((e) => e.enabled).length ?? 0
@@ -68,19 +69,15 @@ function PaywallPage() {
     const timer = window.setInterval(async () => {
       checks++
       try {
-        const latest = await getAppAccess()
-        if (latest.plan !== null) {
+        const latest = await getPaywallAccess()
+        // A trial doesn't count: only the webhook sets a paid plan.
+        if (latest.plan === 'weekly' || latest.plan === 'lifetime') {
           window.clearInterval(timer)
           setConfirmState('confirmed')
           // Onboarding users still need to authorize their card for the challenge they built.
           window.setTimeout(() => {
             void navigate({ to: readSetupDraft() ? '/setup' : '/dashboard', replace: true })
           }, CONFIRMED_REDIRECT_MS)
-          return
-        }
-        if (latest.recentCheckoutFailed) {
-          window.clearInterval(timer)
-          setConfirmState('failed')
           return
         }
       } catch (cause) {
@@ -107,9 +104,19 @@ function PaywallPage() {
     }
   }
 
-  const weeklyCta = access.trialAvailable
-    ? `Start ${TRIAL_DAYS}-day free trial`
-    : `Subscribe for $${WEEKLY_PRICE_USD}/week`
+  // No card: the trial is set on the server, so the user goes straight on.
+  async function onStartTrial() {
+    setError(null)
+    setStartingTrial(true)
+    try {
+      await startTrial()
+      void navigate({ to: readSetupDraft() ? '/setup' : '/dashboard', replace: true })
+    } catch (cause) {
+      console.error('[paywall] could not start the trial:', cause)
+      setError((cause as Error).message)
+      setStartingTrial(false)
+    }
+  }
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center bg-[#faf8f5] px-5 py-12 text-[#0d1b2a]">
@@ -136,18 +143,6 @@ function PaywallPage() {
             >
               <CheckCircle2 className="size-5 shrink-0" aria-hidden="true" />
               Payment confirmed. Taking you to the next step…
-            </div>
-          ) : null}
-          {confirmState === 'failed' ? (
-            <div
-              role="alert"
-              className="rounded-2xl border-2 border-rose-500 bg-rose-50 px-5 py-4 text-center text-rose-800 shadow-md"
-            >
-              <p className="text-base font-bold">Your payment didn't go through.</p>
-              <p className="mt-1 text-sm">
-                Dodo reported the checkout as failed, usually a declined card. Nothing was charged.
-                Choose a plan below to try again with another card.
-              </p>
             </div>
           ) : null}
           {confirmState === 'timed_out' ? (
@@ -185,54 +180,49 @@ function PaywallPage() {
           ) : null}
           <p className="text-sm text-[#5a6678]">
             {access.trialAvailable
-              ? `Both plans start with a ${TRIAL_DAYS}-day free trial. A card is required; nothing is charged until the trial ends.`
-              : 'Camera-verified workouts with real stakes. A card is required for both plans.'}
+              ? `Try StakeFit free for ${TRIAL_DAYS} days. No card needed. Pick a plan when the trial ends.`
+              : trialEnded
+                ? 'Your free trial has ended. Choose a plan to keep using StakeFit.'
+                : 'Camera-verified workouts with real stakes.'}
           </p>
         </header>
 
-        {access.lifetimeChargeFailed ? (
-          <p
-            role="alert"
-            className="rounded-2xl border border-rose-500/20 bg-rose-50 p-3 text-center text-xs font-semibold text-rose-700"
+        {access.trialAvailable ? (
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            className="w-full py-4 text-base font-bold"
+            disabled={startingTrial || confirming || startingPlan !== null}
+            onClick={() => void onStartTrial()}
           >
-            Your trial ended and the ${LIFETIME_PRICE_USD} lifetime charge was declined. Choose a
-            plan to keep using StakeFit.
-          </p>
+            {startingTrial ? 'Starting your trial…' : `Start ${TRIAL_DAYS}-day free trial`}
+          </Button>
         ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <PlanCard
             title={`$${WEEKLY_PRICE_USD}/week`}
-            badge={access.trialAvailable ? `${TRIAL_DAYS}-day free trial` : 'Weekly'}
-            description={
-              access.trialAvailable
-                ? `Your card is charged $${WEEKLY_PRICE_USD} when the ${TRIAL_DAYS}-day trial ends, then every week. Cancel before then and pay nothing.`
-                : `Billed $${WEEKLY_PRICE_USD} every week. Cancel any time.`
-            }
+            badge="Weekly"
+            description={`Billed $${WEEKLY_PRICE_USD} every week. Cancel any time.`}
             perks={['Unlimited challenges', 'Cancel any time']}
-            cta={weeklyActive ? 'Your current plan' : weeklyCta}
-            disabled={weeklyActive || confirming || startingPlan !== null}
+            cta={weeklyActive ? 'Your current plan' : `Subscribe for $${WEEKLY_PRICE_USD}/week`}
+            disabled={weeklyActive || confirming || startingTrial || startingPlan !== null}
             loading={startingPlan === 'weekly'}
             onChoose={() => void onChoose('weekly')}
           />
           <PlanCard
             highlighted
             title={`$${LIFETIME_PRICE_USD} once`}
-            badge={access.trialAvailable ? `${TRIAL_DAYS}-day free trial` : 'Lifetime'}
+            badge="Lifetime"
             description={
               weeklyActive
                 ? `Pay $${LIFETIME_PRICE_USD} once. Your weekly plan is cancelled automatically.`
-                : access.trialAvailable
-                  ? `Your card is charged $${LIFETIME_PRICE_USD} once when the ${TRIAL_DAYS}-day trial ends. Cancel before then and pay nothing.`
-                  : `Pay $${LIFETIME_PRICE_USD} once and keep StakeFit forever.`
+                : `Pay $${LIFETIME_PRICE_USD} once and keep StakeFit forever.`
             }
             perks={['Unlimited challenges, forever', 'No renewals']}
-            cta={
-              access.trialAvailable
-                ? `Start ${TRIAL_DAYS}-day free trial`
-                : `Get lifetime for $${LIFETIME_PRICE_USD}`
-            }
-            disabled={confirming || startingPlan !== null}
+            cta={`Get lifetime for $${LIFETIME_PRICE_USD}`}
+            disabled={confirming || startingTrial || startingPlan !== null}
             loading={startingPlan === 'lifetime'}
             onChoose={() => void onChoose('lifetime')}
           />
