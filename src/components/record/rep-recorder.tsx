@@ -289,19 +289,9 @@ export function RepRecorder({
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({
-        video: isPortrait
-          ? {
-              facingMode: { ideal: 'user' },
-              aspectRatio: { ideal: 4 / 3 },
-              width: { ideal: 1280 },
-              height: { ideal: 960 },
-            }
-          : {
-              facingMode: { ideal: 'user' },
-              aspectRatio: { ideal: 16 / 9 },
-              width: { ideal: 1280 },
-              height: { ideal: 720 },
-            },
+        // No size or aspect ratio: the browser crops the sensor to meet them, which cut the user's
+        // head and feet off. The camera's default mode is its widest view.
+        video: { facingMode: { ideal: 'user' } },
         audio: false,
       })
     } catch (cause) {
