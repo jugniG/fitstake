@@ -16,6 +16,12 @@ export function angleAt(a: Landmark, b: Landmark, c: Landmark): number {
   return (Math.acos(cos) * 180) / Math.PI
 }
 
+// Angle at b in the image plane only. MediaPipe's z (depth) is a rough estimate and swings
+// from frame to frame; for a side-on camera the x/y angle is the real joint angle.
+export function angleAt2D(a: Landmark, b: Landmark, c: Landmark): number {
+  return angleAt({ ...a, z: 0 }, { ...b, z: 0 }, { ...c, z: 0 })
+}
+
 export function visibilityOf(lm: Landmark | undefined): number {
   return lm?.visibility ?? 1
 }
