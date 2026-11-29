@@ -1,6 +1,6 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import { db, challenge, user } from '#/db.server'
-import { refreshSessionCookie } from '#/lib/auth.middleware'
+import { refreshSessionCookie } from '#/lib/auth-session.server'
 import type { AuthUser } from '#/lib/auth.middleware'
 import { createLifetimeCheckout, createWeeklyCheckout } from '#/lib/dodo/checkout'
 import { ensureDodoCustomer } from '#/lib/dodo/customers'
