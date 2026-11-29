@@ -1,6 +1,7 @@
-import { createFileRoute, useNavigate, Link } from '@tanstack/react-router'
-import { useEffect, useState } from 'react'
-import { sendMagicLinkEmail, signInWithGoogle, useSession } from '#/lib/auth-client'
+import { createFileRoute, redirect, Link } from '@tanstack/react-router'
+import { useState } from 'react'
+import { getSession } from '#/lib/auth.functions'
+import { sendMagicLinkEmail, signInWithGoogle } from '#/lib/auth-client'
 import { BrandMark } from '#/components/brand-mark'
 import { Button } from '#/components/ui/button'
 import { Input } from '#/components/ui/input'
@@ -8,6 +9,11 @@ import { Label } from '#/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '#/components/ui/card'
 
 export const Route = createFileRoute('/login')({
+  // Signed-in users never see the form; redirect before it renders.
+  beforeLoad: async () => {
+    const session = await getSession()
+    if (session) throw redirect({ to: '/dashboard', replace: true })
+  },
   component: LoginPage,
 })
 
@@ -35,18 +41,10 @@ function GoogleLogo({ className }: { className?: string }) {
 }
 
 export function LoginPage() {
-  const navigate = useNavigate()
-  const { data: session, isPending } = useSession()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    if (!isPending && session) {
-      void navigate({ to: '/dashboard', replace: true })
-    }
-  }, [isPending, session, navigate])
 
   async function onGoogle() {
     setError(null)
