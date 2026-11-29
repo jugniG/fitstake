@@ -713,8 +713,8 @@ export function RepRecorder({
           videoAspect
             ? {
                 aspectRatio: videoAspect,
-                // Fit within 70% of the screen height without distorting the frame.
-                width: `min(100%, calc(70dvh * ${videoAspect}))`,
+                // Fit within 90% of the screen height without distorting or cropping the frame.
+                width: `min(100%, calc(90dvh * ${videoAspect}))`,
               }
             : undefined
         }
