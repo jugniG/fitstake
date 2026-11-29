@@ -14,6 +14,8 @@ const BODIES = [
   [12, 24, 26],
 ] as const
 
+const NOSE = 0
+
 // Down is looser than a strict 90° because a desk or floor webcam foreshortens the arm.
 const DOWN_MAX_DEG = 110
 const UP_MIN_DEG = 145
@@ -21,9 +23,22 @@ const UP_MIN_DEG = 145
 // push-up.
 const STRAIGHT_BODY_MIN_DEG = 140
 
+// Any frame that isn't a plank seen side-on. The rep counter treats it like an empty frame,
+// so holding some other pose can't advance or keep a rep.
 const NOT_VISIBLE: FrameEval = { phase: null, confidence: 0, visible: false }
 
-type Joint = { angle: number; confidence: number }
+// MediaPipe will fit a whole skeleton onto whatever part of a person is in view (e.g. a
+// standing user's legs, with "shoulders" at the belt) and report it as visible. A standing
+// body runs top to bottom; a plank runs side to side. Requiring the shoulder -> foot line to be
+// more horizontal than vertical rejects both.
+function isHorizontal(lm: Landmark[], shoulder: number, foot: number): boolean {
+  const a = lm[shoulder]
+  const b = lm[foot]
+  return Math.abs(b.x - a.x) > Math.abs(b.y - a.y)
+}
+
+// from/to: the triplet's end landmarks (shoulder and wrist, or shoulder and foot).
+type Joint = { angle: number; confidence: number; from: number; to: number }
 
 function trackedJoints(lm: Landmark[], triplets: ReadonlyArray<readonly [number, number, number]>) {
   const joints: Joint[] = []
@@ -35,6 +50,8 @@ function trackedJoints(lm: Landmark[], triplets: ReadonlyArray<readonly [number,
     joints.push({
       angle: angleAt2D(a, b, c),
       confidence: Math.min(a.visibility ?? 0, b.visibility ?? 0, c.visibility ?? 0),
+      from: i,
+      to: k,
     })
   }
   return joints
@@ -42,15 +59,17 @@ function trackedJoints(lm: Landmark[], triplets: ReadonlyArray<readonly [number,
 
 export function evaluatePushUp(lm: Landmark[] | null): FrameEval {
   if (!lm) return NOT_VISIBLE
+  // The head must really be in frame; this rules out legs-only views.
+  if (!isTracked(lm[NOSE])) return NOT_VISIBLE
   const arms = trackedJoints(lm, ARMS)
   const bodies = trackedJoints(lm, BODIES)
-  // Both the arms and the body line must be seen; the body check is what rejects other poses.
+  // Both the arms and the body line must be seen; the body checks reject other poses.
   if (arms.length === 0 || bodies.length === 0) return NOT_VISIBLE
+  if (!bodies.every((j) => j.angle >= STRAIGHT_BODY_MIN_DEG && isHorizontal(lm, j.from, j.to))) {
+    return NOT_VISIBLE
+  }
 
   const confidence = Math.min(...arms.map((j) => j.confidence), ...bodies.map((j) => j.confidence))
-  if (!bodies.every((j) => j.angle >= STRAIGHT_BODY_MIN_DEG)) {
-    return { phase: null, confidence, visible: true }
-  }
 
   // Every visible arm must agree. Picking the "best" arm per frame let the choice flip between
   // a straight and a half-hidden bent arm, which counted reps while the user held still.

@@ -40,7 +40,7 @@ function GoogleLogo({ className }: { className?: string }) {
   )
 }
 
-export function LoginPage() {
+function LoginPage() {
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState(false)

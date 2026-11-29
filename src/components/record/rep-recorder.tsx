@@ -695,7 +695,8 @@ export function RepRecorder({
       {currentExercise.exerciseType === 'push_up' && isLive ? (
         <p className="mx-auto mb-2 max-w-lg rounded-xl border border-blue-200/80 bg-blue-50/80 px-3.5 py-1.5 text-xs text-blue-900">
           <strong>Push-up setup:</strong> Prop your phone on the floor about 2 m to your side,
-          turned sideways, so your whole body from head to feet is in the frame.
+          turned sideways with auto-rotate on, so your whole body from head to feet is in the frame.
+          Start at the top position.
         </p>
       ) : null}
 

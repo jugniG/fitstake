@@ -20,6 +20,8 @@ type Pose = {
 // Left side of the body only, unless `right` is given; every other landmark is untracked.
 function pose(p: Pose): Landmark[] {
   const lm: Landmark[] = Array.from({ length: 33 }, () => point(0.5, 0.5, 0))
+  // Head just beyond the shoulder, as seen side-on.
+  lm[0] = point(Math.max(0, p.shoulder.x - 0.1), p.shoulder.y)
   lm[11] = p.shoulder
   lm[13] = p.elbow
   lm[15] = p.wrist
@@ -99,8 +101,22 @@ describe('push-up evaluator', () => {
       dog(bentArm, point(0.2, 0.6)),
       dog(straightArm),
     ]
-    expect(evaluatePushUp(frames[0])).toMatchObject({ phase: null, visible: true })
+    expect(evaluatePushUp(frames[0]).visible).toBe(false)
     expect(runFrames(frames)).toBe(0)
+  })
+
+  it('does not count a standing body, e.g. a skeleton fitted onto legs', () => {
+    // Shoulder above hip above ankle: a vertical, straight line.
+    const standing = (arm: typeof straightArm) =>
+      pose({ shoulder: point(0.5, 0.2), ...arm, hip: point(0.5, 0.5), ankle: point(0.5, 0.9) })
+    const curl = { elbow: point(0.5, 0.4), wrist: point(0.7, 0.4) } // 90° at the elbow
+    expect(evaluatePushUp(standing(straightArm)).visible).toBe(false)
+    expect(runFrames([UP, standing(curl), standing(curl), standing(curl), UP])).toBe(0)
+  })
+
+  it('needs the head in frame', () => {
+    const noHead = DOWN.map((p, i) => (i === 0 ? point(p.x, 1.3) : p))
+    expect(evaluatePushUp(noHead).visible).toBe(false)
   })
 
   it('does not count when one arm reads straight and the other bent', () => {

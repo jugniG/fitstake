@@ -169,6 +169,9 @@ export function getExerciseFeedback(
     return { message: 'Hand tracked - perform the gesture', isError: false }
   }
 
+  if (warning === 'not-ready' && exerciseType !== 'push_up') {
+    return { message: 'Get into the start position to begin counting', isError: true }
+  }
   // Check specific landmark visibility for standing movements
   const hasUpper = (landmarks[11]?.visibility ?? 0) > 0.4 || (landmarks[12]?.visibility ?? 0) > 0.4
   const hasHips = (landmarks[23]?.visibility ?? 0) > 0.4 || (landmarks[24]?.visibility ?? 0) > 0.4
@@ -204,6 +207,18 @@ export function getExerciseFeedback(
   }
 
   if (exerciseType === 'push_up') {
+    // The evaluator's verdict comes first: MediaPipe can report hips and shoulders on a body
+    // that isn't in a plank (e.g. a standing user's legs), so landmark visibility alone isn't
+    // "in position".
+    if (warning === 'no-body' || warning === 'low-confidence') {
+      return {
+        message: 'Get into a plank, side-on to the camera, with your head to feet in frame',
+        isError: true,
+      }
+    }
+    if (warning === 'not-ready') {
+      return { message: 'Start at the top: arms straight, body straight', isError: true }
+    }
     if (!hasHips || !hasUpper) {
       return {
         message: 'Position camera to your side so shoulders, hips, and knees fit',

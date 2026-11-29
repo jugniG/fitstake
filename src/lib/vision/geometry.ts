@@ -40,6 +40,72 @@ export function isTracked(
   return inFrame && (point.visibility ?? 0) >= minVisibility
 }
 
+export type TrackedAngle = {
+  angle: number
+  confidence: number
+  points: [Landmark, Landmark, Landmark]
+}
+
+// The 2D angle at the middle point of every triplet whose three points are all tracked.
+// Exercises require all of them to agree: picking the "best" side per frame let the choice
+// flip between sides and count reps while the user held still.
+export function trackedAngles(
+  lm: Landmark[],
+  triplets: ReadonlyArray<readonly [number, number, number]>,
+): TrackedAngle[] {
+  const angles: TrackedAngle[] = []
+  for (const [i, j, k] of triplets) {
+    const a = lm[i]
+    const b = lm[j]
+    const c = lm[k]
+    if (!isTracked(a) || !isTracked(b) || !isTracked(c)) continue
+    angles.push({
+      angle: angleAt2D(a, b, c),
+      confidence: Math.min(a.visibility ?? 0, b.visibility ?? 0, c.visibility ?? 0),
+      points: [a, b, c],
+    })
+  }
+  return angles
+}
+
+const NOSE = 0
+const TORSOS = [
+  [11, 23],
+  [12, 24],
+] as const
+
+// MediaPipe will fit a whole skeleton onto whatever part of a person is in view (e.g. a
+// standing user's legs, with "shoulders" at the belt) and report it as visible. Requiring the
+// real head in frame rules out those partial views.
+export function isHeadTracked(lm: Landmark[]): boolean {
+  return isTracked(lm[NOSE])
+}
+
+// The shoulder -> hip line of every side where both are tracked, as image deltas.
+function torsoLines(lm: Landmark[]): Array<{ dx: number; dy: number }> {
+  const lines: Array<{ dx: number; dy: number }> = []
+  for (const [s, h] of TORSOS) {
+    const shoulder = lm[s]
+    const hip = lm[h]
+    if (!isTracked(shoulder) || !isTracked(hip)) continue
+    lines.push({ dx: Math.abs(hip.x - shoulder.x), dy: Math.abs(hip.y - shoulder.y) })
+  }
+  return lines
+}
+
+// Lying or in a plank: the torso runs more side to side than top to bottom.
+export function isTorsoHorizontal(lm: Landmark[]): boolean {
+  const lines = torsoLines(lm)
+  return lines.length > 0 && lines.every((l) => l.dx > l.dy)
+}
+
+// Standing: the torso runs mostly top to bottom. Allows a forward lean up to ~63° from
+// vertical, because a deep squat leans the chest forward.
+export function isTorsoUpright(lm: Landmark[]): boolean {
+  const lines = torsoLines(lm)
+  return lines.length > 0 && lines.every((l) => l.dy > l.dx * 0.5)
+}
+
 // The body side whose three points are all tracked, preferring the most visible one.
 export function bestTrackedSide(
   lm: Landmark[],
