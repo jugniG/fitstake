@@ -50,6 +50,7 @@ type Options = {
   runId: string
   concurrency: number
   dryRun: boolean
+  only: string | null
   rates: Rates
 }
 
@@ -78,6 +79,7 @@ function parseArgs(argv: string[]): Options {
     runId: args.get('run') ?? Date.now().toString(36),
     concurrency: Math.max(1, Math.floor(number('concurrency', 8))),
     dryRun: args.get('dry-run') === 'true',
+    only: args.get('only') ?? null,
     rates,
   }
 }
@@ -232,6 +234,9 @@ async function main() {
         // One evaluation, then an exposure per flag the identity is enrolled in (the documented
         // alternative to getExperimentFlag when evaluating once for several flags).
         for (const flag of [paywallFlag, stakeFlag]) {
+          // --only=<flag> records exposures for one experiment, so a run for it leaves the
+          // other experiment's results untouched.
+          if (options.only && flag?.featureName !== options.only) continue
           if (flag?.experiment?.inExperiment) {
             flagsmith.trackExposureEvent(flag.featureName, { identifier, value: flag.variant })
             enrolled += 1

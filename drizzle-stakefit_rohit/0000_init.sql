@@ -181,18 +181,6 @@ CREATE TABLE "stakefit_rohit"."workout_verification" (
 	"createdAt" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
-DROP TABLE "stakefit"."account" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."challenge" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."day" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."lifetime_access" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."lifetime_trial" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."payment_event" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."session" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."stake_charge" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."user" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."user_subscription" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."verification" CASCADE;--> statement-breakpoint
-DROP TABLE "stakefit"."workout_verification" CASCADE;--> statement-breakpoint
 ALTER TABLE "stakefit_rohit"."account" ADD CONSTRAINT "account_userId_user_id_fk" FOREIGN KEY ("userId") REFERENCES "stakefit_rohit"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stakefit_rohit"."challenge" ADD CONSTRAINT "challenge_userId_user_id_fk" FOREIGN KEY ("userId") REFERENCES "stakefit_rohit"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "stakefit_rohit"."day" ADD CONSTRAINT "day_challengeId_challenge_id_fk" FOREIGN KEY ("challengeId") REFERENCES "stakefit_rohit"."challenge"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -214,10 +202,4 @@ CREATE INDEX "stake_charge_status_idx" ON "stakefit_rohit"."stake_charge" USING 
 CREATE INDEX "stake_charge_payment_idx" ON "stakefit_rohit"."stake_charge" USING btree ("dodoPaymentId");--> statement-breakpoint
 CREATE INDEX "stake_charge_claim_idx" ON "stakefit_rohit"."stake_charge" USING btree ("claimId");--> statement-breakpoint
 CREATE INDEX "verification_identifier_idx" ON "stakefit_rohit"."verification" USING btree ("identifier");--> statement-breakpoint
-CREATE UNIQUE INDEX "workout_verification_challenge_day_unique" ON "stakefit_rohit"."workout_verification" USING btree ("challengeId","dayNumber");--> statement-breakpoint
-DROP TYPE "stakefit"."ChallengeState";--> statement-breakpoint
-DROP TYPE "stakefit"."CustomGesture";--> statement-breakpoint
-DROP TYPE "stakefit"."DayStatus";--> statement-breakpoint
-DROP TYPE "stakefit"."ExerciseType";--> statement-breakpoint
-DROP TYPE "stakefit"."StakeChargeStatus";--> statement-breakpoint
-DROP SCHEMA "stakefit";
+CREATE UNIQUE INDEX "workout_verification_challenge_day_unique" ON "stakefit_rohit"."workout_verification" USING btree ("challengeId","dayNumber");

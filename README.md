@@ -1,80 +1,132 @@
-# StakeFit (Habit-Stakes)
+# StakeFit
 
-Do your workout on camera every day. Miss a day and your card is charged that day's stake.
+**Put money on your own consistency.** Do your workout in front of the camera every day. Miss a
+day, and your card is charged the stake you chose.
 
-Choose your exercises, a daily stake (USD) and how many days. You authorize your card once through
-[Dodo Payments](https://dodopayments.com) (merchant of record); nothing is charged upfront. Each
-day you complete your sets and reps on the live camera costs nothing. Each day you miss is charged
-your stake the next time you open the app, or by a daily background job. A day is charged at most
-once, and a challenge never costs more than days × stake.
+Built for **[Toggle Wars: The Flagsmith Experimentation Hackathon](https://www.wemakedevs.org/hackathons/flagsmith/)**,
+Track 01 "Test Something Real".
 
-App access is a separate plan: **$2/week with a 3-day free trial**, or **$9.99 once for lifetime**.
+- Live app: [stakefit.live](https://stakefit.live)
+- Experiment details: [EXPERIMENTS.md](./EXPERIMENTS.md)
+- Demo video script: [DEMO_SCRIPT.md](./DEMO_SCRIPT.md)
+
+## Why I built it
+
+I kept procrastinating on working out. I'd plan to do it, and then just not. Nothing was pushing
+me and nobody was checking. Once my own money was on the line, I started showing up every day.
+
+That raised the question this project tests: **if it works for me, will other people pay for it?
+Or will a paywall just make them leave?**
+
+## The experiment
+
+The obvious metric gives the wrong answer here. Removing friction gets more sign-ups, but a fitness
+app only works if people actually work out. So each experiment is measured on two metrics: an
+early, easy one, and the one the product actually promises.
+
+| Flag (multivariate) | Control | Variations | Split | Early metric | Proof metric |
+| --- | --- | --- | --- | --- | --- |
+| `paywall_enabled` | `on`: setup → paywall → card | `no_paywall` = `off`: setup → card | 50/50 | `challenge_created` | `first_workout_done` |
+| `default_stake` (remote config) | `10` | `stake_5` = `5`, `stake_20` = `20` | 34/33/33 | `setup_completed` | `first_workout_done` |
+
+**Hypotheses**
+
+1. Removing the paywall raises `challenge_created`, but keeping it raises `first_workout_done`:
+   people who paid show up.
+2. A $5 default raises `setup_completed`, but a $20 default raises `first_workout_done`: a missed
+   day has to hurt.
+
+**How it's wired**
+
+- **Exposure** is recorded with `getExperimentFlag` when the setup screens load, because that's
+  where the two versions actually differ. Not at login, where nothing differs yet.
+- **Metrics are real events from real actions:** finishing setup, a challenge going live, and the
+  first workout the camera verified.
+- **Safe fallback:** if Flagsmith is unset, slow (2.5 s timeout) or down, the app keeps today's
+  behaviour, paywall on and a $10 stake. An experiment can never break onboarding.
+- **Late-night segment:** a transient `is_late_night` trait, sent from the user's local time,
+  feeds a `late_night` segment. Its `default_stake = 5` override is added only when rolling out the
+  winner. During the test it would pull those users out of their assigned variation.
+- **Shipping the winner** needs no deploy: end the experiment and set the winning value as the
+  flag's value.
+
+All Flagsmith code is in `src/lib/flagsmith.server.ts` (the only client, server-side) and
+`src/lib/experiments.ts` (flag, event and trait names, value parsing, fallbacks; unit-tested).
+
+### Simulated traffic
+
+It's a four-day hackathon, so traffic is simulated, as the rules allow. `scripts/simulate-traffic.ts`
+creates identities, asks Flagsmith for each one's variations, records the exposures, and sends
+events at conversion rates set in the script (`DEFAULT_RATES`, or your own JSON via `--rates=`).
+Change the rates and rerun to test a different story.
+
+```bash
+npm run simulate -- --dry-run --users=1000 --seed=7   # preview the numbers, no network
+npm run simulate -- --users=1000 --seed=7             # real exposures + events to Flagsmith
+```
+
+The rates are my assumptions, not observed user data. The point the experiment demonstrates is
+the method: measuring the metric the product promises can reverse the decision an easy metric
+suggests.
+
+## How the app works
+
+1. **Set up a challenge** in four steps: number of days, daily stake, exercises, start day.
+2. **Pick a plan:** a 3-day free trial with no card, then $2/week or $9.99 once for lifetime.
+3. **Authorize your stake** once through [Dodo Payments](https://dodopayments.com). Nothing is
+   charged upfront.
+4. **Work out on camera every day.** Reps are counted in the browser with MediaPipe.
+5. **Miss a day** and a daily job charges that day's stake. A day is charged at most once, and a
+   challenge never costs more than days × stake.
+
+### What's verified vs. trusted
+
+Rep counting runs in the browser, because computer vision can't run on serverless functions. The
+browser proposes a completion and the server validates it: the day must be open (server time plus
+the user's pinned timezone), sets and reps must match the target, and the session must last a
+plausible time. The counter only uses landmarks that are inside the frame and clearly visible,
+requires the head and the right body orientation (a plank for push-ups, standing for squats, lying
+down for leg raises), waits for a real start position, requires both sides of the body to agree,
+and drops a rep in progress if the body leaves the frame for more than a second.
 
 ## Stack
 
-- **Framework:** TanStack Start (React 19 + Vite + Nitro), TanStack Router, Tailwind v4
-- **Auth:** Better Auth - Google OAuth + email magic-link (no password)
-- **Payments:** Dodo Payments (`dodopayments`) - hosted checkouts, on-demand subscription
-  mandates for missed-day charges, Standard Webhooks signatures
-- **Vision:** `@mediapipe/tasks-vision` (`PoseLandmarker` / `HandLandmarker`) in the browser; WASM
-  self-hosted in `public/wasm`, models load from the MediaPipe CDN
-- **DB:** Postgres via Drizzle ORM
-- **Hosting:** Vercel serverless + a daily Vercel Cron backstop for missed-day charges
+- **Framework:** TanStack Start (React 19, Vite, Nitro), TanStack Router, Tailwind CSS v4
+- **Experiments:** Flagsmith (multivariate flags, experiments, metrics, segments)
+- **Auth:** Better Auth, Google OAuth and email magic link
+- **Payments:** Dodo Payments: hosted checkouts and on-demand mandates for missed-day charges
+- **Vision:** `@mediapipe/tasks-vision` in the browser
+- **DB:** Postgres with Drizzle ORM
+- **Hosting:** Vercel, with a daily Vercel Cron job for missed-day charges
 
-## What's verified vs. trusted
-
-Pose rep-counting runs **client-side** (computer vision can't run on Vercel serverless). The client
-proposes a completion; the server validates it: the day must be open (server UTC + the user's pinned
-timezone), the reps and sets must match the target, and the session duration must be plausible.
-Live camera only, with liveness (frame-continuity), minimum rep duration and landmark confidence
-guards. This is an accepted trade-off for serverless hosting, not full server-side CV.
-
-## Setup
+## Run it locally
 
 1. `npm install`
-2. Copy `.env.example` to `.env` and fill in:
-   - `DATABASE_URL` (with `?schema=stakefit`), `BETTER_AUTH_SECRET`, `APP_URL`
-   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
-   - `RESEND_API_KEY` / `RESEND_FROM` (leave blank in dev to log the magic-link URL server-side)
-   - `DODO_MODE`, `DODO_API_KEY`, `DODO_WEBHOOK_SECRET`, `DODO_WEEKLY_PRODUCT_ID`,
-     `DODO_LIFETIME_PRODUCT_ID`, `DODO_STAKE_PRODUCT_ID`, `CRON_SECRET`
-3. **Migrate the DB:** `npm run db:migrate` (SQL is generated in `drizzle/`).
-4. **Dodo dashboard** (same mode as your key):
-   - Products: a $2/week subscription, a $9.99 one-time product, and a subscription product used
-     only for on-demand stake mandates.
-   - Webhook endpoint `<APP_URL>/api/webhooks/dodo` subscribed to `subscription.*` and
-     `payment.succeeded` / `payment.failed`; copy its signing secret into `DODO_WEBHOOK_SECRET`.
-5. MediaPipe WASM is already self-hosted in `public/wasm`; nothing to do.
+2. Copy `.env.example` to `.env` and fill it in. For the experiments you need
+   `FLAGSMITH_ENVIRONMENT_KEY`; the app falls back to paywall on and a $10 stake without it.
+3. `npm run db:migrate`
+4. `npm run dev`
 
-## Run
+Camera capture needs `localhost` or HTTPS. The one-time Flagsmith setup (flags, metrics,
+experiments, segment) is in [EXPERIMENTS.md](./EXPERIMENTS.md).
 
 ```bash
-npm run dev           # dev server (run this yourself; do not leave it to the agent)
-npm run lint          # ESLint
-npm run check         # Prettier check
-npm test              # Vitest (domain + vision unit tests)
-npx tsc --noEmit      # typecheck
+npm test            # Vitest: access rules, ledger, experiments, vision
+npm run lint        # ESLint
+npx tsc --noEmit    # typecheck
 ```
-
-Camera capture requires `localhost` or HTTPS.
-
-## Deploy (Vercel)
-
-Add the same env vars to Vercel. `vercel.json` schedules `/api/cron/charge-missed` daily; Vercel
-sends `Authorization: Bearer $CRON_SECRET`.
 
 ## Project layout
 
 ```
 src/
-  lib/challenge/      pure math, day windows, state machine, missed-day charge rules (unit-tested)
-  lib/access.ts       pure plan/access rules (unit-tested)
-  lib/vision/         MediaPipe engine, rep-counter, exercises, liveness (unit-tested)
-  lib/dodo/           server-only Dodo client, customers, checkouts, charges
-  lib/server/         challenges, access, stake charges, webhook handler
-  lib/auth*.ts        Better Auth server + client + session server fns
-  db/schema.ts        Drizzle schema
-  routes/             TanStack file routes incl. /api/auth/$, /api/webhooks/dodo, /api/cron/charge-missed
-.kiro/steering/       architecture, dodo, vision-conventions, testing
-.kiro/specs/habit-stakes/  requirements, design, tasks
+  lib/flagsmith.server.ts   Flagsmith client: exposures, events, fallbacks
+  lib/experiments.ts        flag, event and trait names and value parsing (tested)
+  lib/vision/               MediaPipe rep counter and exercises (tested)
+  lib/challenge/            day windows and missed-day charge rules (tested)
+  lib/access.ts             plan and access rules (tested)
+  lib/dodo/                 Dodo client, checkouts, charges
+  lib/server/               server functions: challenges, access, webhook handler
+  routes/                   pages, plus /api/webhooks/dodo and /api/cron/charge-missed
+scripts/simulate-traffic.ts simulated users for the experiments
 ```

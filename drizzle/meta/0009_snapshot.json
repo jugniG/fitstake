@@ -1,12 +1,12 @@
 {
-  "id": "a310744a-8f85-49cc-b1ba-6e327285c345",
+  "id": "f80702bf-3fc0-4788-8dbb-b0aea48df1df",
   "prevId": "9528ca0c-37f0-46eb-9e12-035386661ecb",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "stakefit_rohit.account": {
+    "stakefit.account": {
       "name": "account",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -101,25 +101,25 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "account_userId_user_id_fk": {
           "name": "account_userId_user_id_fk",
           "tableFrom": "account",
-          "tableTo": "user",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "userId"
           ],
+          "tableTo": "user",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -128,9 +128,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.challenge": {
+    "stakefit.challenge": {
       "name": "challenge",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -147,14 +147,14 @@
         "exerciseType": {
           "name": "exerciseType",
           "type": "ExerciseType",
-          "typeSchema": "stakefit_rohit",
+          "typeSchema": "stakefit",
           "primaryKey": false,
           "notNull": true
         },
         "customGesture": {
           "name": "customGesture",
           "type": "CustomGesture",
-          "typeSchema": "stakefit_rohit",
+          "typeSchema": "stakefit",
           "primaryKey": false,
           "notNull": false
         },
@@ -191,7 +191,7 @@
         "status": {
           "name": "status",
           "type": "ChallengeState",
-          "typeSchema": "stakefit_rohit",
+          "typeSchema": "stakefit",
           "primaryKey": false,
           "notNull": true,
           "default": "'pending_mandate'"
@@ -277,9 +277,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "challenge_status_idx": {
           "name": "challenge_status_idx",
@@ -292,9 +292,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "challenge_one_live_per_user": {
           "name": "challenge_one_live_per_user",
@@ -307,45 +307,45 @@
             }
           ],
           "isUnique": true,
-          "where": "\"stakefit_rohit\".\"challenge\".\"status\" in ('pending_mandate', 'active')",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"stakefit\".\"challenge\".\"status\" in ('pending_mandate', 'active')",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "challenge_userId_user_id_fk": {
           "name": "challenge_userId_user_id_fk",
           "tableFrom": "challenge",
-          "tableTo": "user",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "userId"
           ],
+          "tableTo": "user",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "challenge_dodoSubscriptionId_unique": {
           "name": "challenge_dodoSubscriptionId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "dodoSubscriptionId"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.day": {
+    "stakefit.day": {
       "name": "day",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -386,7 +386,7 @@
         "status": {
           "name": "status",
           "type": "DayStatus",
-          "typeSchema": "stakefit_rohit",
+          "typeSchema": "stakefit",
           "primaryKey": false,
           "notNull": true,
           "default": "'locked'"
@@ -430,9 +430,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "day_status_idx": {
           "name": "day_status_idx",
@@ -445,25 +445,25 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "day_challengeId_challenge_id_fk": {
           "name": "day_challengeId_challenge_id_fk",
           "tableFrom": "day",
-          "tableTo": "challenge",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "challengeId"
           ],
+          "tableTo": "challenge",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -472,9 +472,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.lifetime_access": {
+    "stakefit.lifetime_access": {
       "name": "lifetime_access",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -526,42 +526,42 @@
         "lifetime_access_userId_user_id_fk": {
           "name": "lifetime_access_userId_user_id_fk",
           "tableFrom": "lifetime_access",
-          "tableTo": "user",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "userId"
           ],
+          "tableTo": "user",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lifetime_access_userId_unique": {
           "name": "lifetime_access_userId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "userId"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "lifetime_access_dodoPaymentId_unique": {
           "name": "lifetime_access_dodoPaymentId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "dodoPaymentId"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.lifetime_trial": {
+    "stakefit.lifetime_trial": {
       "name": "lifetime_trial",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -631,42 +631,42 @@
         "lifetime_trial_userId_user_id_fk": {
           "name": "lifetime_trial_userId_user_id_fk",
           "tableFrom": "lifetime_trial",
-          "tableTo": "user",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "userId"
           ],
+          "tableTo": "user",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "lifetime_trial_userId_unique": {
           "name": "lifetime_trial_userId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "userId"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "lifetime_trial_dodoSubscriptionId_unique": {
           "name": "lifetime_trial_dodoSubscriptionId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "dodoSubscriptionId"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.payment_event": {
+    "stakefit.payment_event": {
       "name": "payment_event",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -713,19 +713,19 @@
       "uniqueConstraints": {
         "payment_event_webhookId_unique": {
           "name": "payment_event_webhookId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "webhookId"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.session": {
+    "stakefit.session": {
       "name": "session",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -790,44 +790,44 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "session_userId_user_id_fk": {
           "name": "session_userId_user_id_fk",
           "tableFrom": "session",
-          "tableTo": "user",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "userId"
           ],
+          "tableTo": "user",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "session_token_unique": {
           "name": "session_token_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "token"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.stake_charge": {
+    "stakefit.stake_charge": {
       "name": "stake_charge",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -856,7 +856,7 @@
         "status": {
           "name": "status",
           "type": "StakeChargeStatus",
-          "typeSchema": "stakefit_rohit",
+          "typeSchema": "stakefit",
           "primaryKey": false,
           "notNull": true,
           "default": "'claimed'"
@@ -943,9 +943,9 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stake_charge_status_idx": {
           "name": "stake_charge_status_idx",
@@ -958,9 +958,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stake_charge_payment_idx": {
           "name": "stake_charge_payment_idx",
@@ -973,9 +973,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "stake_charge_claim_idx": {
           "name": "stake_charge_claim_idx",
@@ -988,25 +988,25 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "stake_charge_challengeId_challenge_id_fk": {
           "name": "stake_charge_challengeId_challenge_id_fk",
           "tableFrom": "stake_charge",
-          "tableTo": "challenge",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "challengeId"
           ],
+          "tableTo": "challenge",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1015,9 +1015,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.user": {
+    "stakefit.user": {
       "name": "user",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -1101,26 +1101,26 @@
       "uniqueConstraints": {
         "user_email_unique": {
           "name": "user_email_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "email"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "user_dodoCustomerId_unique": {
           "name": "user_dodoCustomerId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "dodoCustomerId"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.user_subscription": {
+    "stakefit.user_subscription": {
       "name": "user_subscription",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -1190,42 +1190,42 @@
         "user_subscription_userId_user_id_fk": {
           "name": "user_subscription_userId_user_id_fk",
           "tableFrom": "user_subscription",
-          "tableTo": "user",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "userId"
           ],
+          "tableTo": "user",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "user_subscription_userId_unique": {
           "name": "user_subscription_userId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "userId"
-          ]
+          ],
+          "nullsNotDistinct": false
         },
         "user_subscription_dodoSubscriptionId_unique": {
           "name": "user_subscription_dodoSubscriptionId_unique",
-          "nullsNotDistinct": false,
           "columns": [
             "dodoSubscriptionId"
-          ]
+          ],
+          "nullsNotDistinct": false
         }
       },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.verification": {
+    "stakefit.verification": {
       "name": "verification",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -1278,9 +1278,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},
@@ -1290,9 +1290,9 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "stakefit_rohit.workout_verification": {
+    "stakefit.workout_verification": {
       "name": "workout_verification",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "columns": {
         "id": {
           "name": "id",
@@ -1381,25 +1381,25 @@
             }
           ],
           "isUnique": true,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "workout_verification_challengeId_challenge_id_fk": {
           "name": "workout_verification_challengeId_challenge_id_fk",
           "tableFrom": "workout_verification",
-          "tableTo": "challenge",
-          "schemaTo": "stakefit_rohit",
           "columnsFrom": [
             "challengeId"
           ],
+          "tableTo": "challenge",
+          "schemaTo": "stakefit",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "cascade"
         }
       },
       "compositePrimaryKeys": {},
@@ -1410,9 +1410,9 @@
     }
   },
   "enums": {
-    "stakefit_rohit.ChallengeState": {
+    "stakefit.ChallengeState": {
       "name": "ChallengeState",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "values": [
         "pending_mandate",
         "active",
@@ -1420,18 +1420,18 @@
         "completed"
       ]
     },
-    "stakefit_rohit.CustomGesture": {
+    "stakefit.CustomGesture": {
       "name": "CustomGesture",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "values": [
         "pinch",
         "fist",
         "open_hand"
       ]
     },
-    "stakefit_rohit.DayStatus": {
+    "stakefit.DayStatus": {
       "name": "DayStatus",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "values": [
         "locked",
         "pending",
@@ -1439,9 +1439,9 @@
         "forfeited"
       ]
     },
-    "stakefit_rohit.ExerciseType": {
+    "stakefit.ExerciseType": {
       "name": "ExerciseType",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "values": [
         "squat",
         "push_up",
@@ -1450,9 +1450,9 @@
         "leg_raise"
       ]
     },
-    "stakefit_rohit.StakeChargeStatus": {
+    "stakefit.StakeChargeStatus": {
       "name": "StakeChargeStatus",
-      "schema": "stakefit_rohit",
+      "schema": "stakefit",
       "values": [
         "claimed",
         "pending",
@@ -1463,12 +1463,12 @@
     }
   },
   "schemas": {
-    "stakefit_rohit": "stakefit_rohit"
+    "stakefit": "stakefit"
   },
+  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
-  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},
