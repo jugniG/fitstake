@@ -54,9 +54,9 @@ function Cell({
   }[tone]
 
   return (
-    <Card className={`rounded-2xl p-4 sm:p-5 shadow-xs ${containerClasses}`}>
+    <Card className={`min-w-0 rounded-2xl p-3.5 sm:p-5 shadow-xs ${containerClasses}`}>
       <p className="text-[0.68rem] font-bold uppercase tracking-wider text-[#5a6678]">{label}</p>
-      <p className={`mt-1 font-mono text-2xl font-extrabold tabular-nums ${textClasses}`}>
+      <p className={`mt-1 break-words font-mono text-xl font-extrabold tabular-nums sm:text-2xl ${textClasses}`}>
         {value}
       </p>
       {hint ? <p className="mt-0.5 text-[0.7rem] text-[#5a6678]">{hint}</p> : null}

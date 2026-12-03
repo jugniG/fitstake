@@ -146,7 +146,7 @@ export function ChallengeCalendar({ days, dailyStakeAmount }: ChallengeCalendarP
             variant="outline"
             size="sm"
             onClick={handleJumpToToday}
-            className="text-xs font-bold px-3 py-1 h-8 cursor-pointer"
+            className="text-xs font-bold px-3 py-1 h-10 cursor-pointer sm:h-8"
           >
             Today
           </Button>
@@ -156,7 +156,7 @@ export function ChallengeCalendar({ days, dailyStakeAmount }: ChallengeCalendarP
               type="button"
               onClick={handlePrevMonth}
               aria-label="Previous month"
-              className="grid size-7 place-items-center rounded-lg text-[#0d1b2a] hover:bg-white hover:shadow-2xs transition-all cursor-pointer"
+              className="grid size-10 place-items-center rounded-lg text-[#0d1b2a] hover:bg-white hover:shadow-2xs transition-all cursor-pointer sm:size-7"
             >
               <ChevronLeft className="size-4" />
             </button>
@@ -164,7 +164,7 @@ export function ChallengeCalendar({ days, dailyStakeAmount }: ChallengeCalendarP
               type="button"
               onClick={handleNextMonth}
               aria-label="Next month"
-              className="grid size-7 place-items-center rounded-lg text-[#0d1b2a] hover:bg-white hover:shadow-2xs transition-all cursor-pointer"
+              className="grid size-10 place-items-center rounded-lg text-[#0d1b2a] hover:bg-white hover:shadow-2xs transition-all cursor-pointer sm:size-7"
             >
               <ChevronRight className="size-4" />
             </button>
@@ -297,7 +297,7 @@ export function ChallengeCalendar({ days, dailyStakeAmount }: ChallengeCalendarP
             {selectedDayItem.status === 'pending' ? (
               <Link
                 to="/record"
-                className="btn-quippy py-1.5 px-3 text-xs font-bold inline-flex items-center gap-1.5"
+                className="btn-quippy py-2.5 px-3 text-xs font-bold inline-flex items-center gap-1.5 sm:py-1.5"
               >
                 <Video className="size-3.5" /> Record Now
               </Link>

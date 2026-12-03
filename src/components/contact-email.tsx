@@ -35,7 +35,7 @@ export function ContactEmail({
         href={GMAIL_COMPOSE_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-bold text-[#0d1b2a] underline decoration-[#2b66f2]/40 underline-offset-4 transition-colors hover:text-[#2b66f2]"
+        className="break-all font-bold text-[#0d1b2a] underline decoration-[#2b66f2]/40 underline-offset-4 transition-colors hover:text-[#2b66f2]"
       >
         {CONTACT_EMAIL}
       </a>
@@ -43,7 +43,7 @@ export function ContactEmail({
         type="button"
         onClick={handleCopy}
         aria-live="polite"
-        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#0d1b2a14] bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#5a6678] shadow-2xs transition-colors hover:border-[#2b66f2]/40 hover:text-[#0d1b2a]"
+        className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-[#0d1b2a14] bg-white px-3 py-2 text-[11px] font-bold sm:px-2.5 sm:py-0.5 text-[#5a6678] shadow-2xs transition-colors hover:border-[#2b66f2]/40 hover:text-[#0d1b2a]"
       >
         {copied ? (
           <>

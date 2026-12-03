@@ -735,15 +735,15 @@ export function RepRecorder({
 
         {/* Top HUD: Current Exercise Title, Vitals, Set, & Clock */}
         {isLive || status === 'submitting' ? (
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-2 rounded-full border border-white/20 bg-black/75 px-3 py-1 backdrop-blur-md">
+          <div className="pointer-events-none absolute inset-x-2 top-2 z-10 flex flex-wrap items-start justify-between gap-1.5 sm:inset-x-3 sm:top-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="flex min-w-0 max-w-full items-center gap-2 rounded-full border border-white/20 bg-black/75 px-2.5 py-0.5 backdrop-blur-md sm:px-3 sm:py-1">
                 <span
-                  className={`h-2 w-2 rounded-full ${
+                  className={`h-2 w-2 shrink-0 rounded-full ${
                     feedback.isError ? 'animate-pulse bg-amber-400' : 'bg-emerald-400'
                   }`}
                 />
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-white">
+                <span className="truncate font-mono text-[0.7rem] font-semibold uppercase tracking-wider text-white sm:text-xs">
                   {routineList.length > 1
                     ? `[${currentExerciseIdx + 1}/${routineList.length}] ${exerciseTitle}`
                     : exerciseTitle}
@@ -752,10 +752,10 @@ export function RepRecorder({
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="rounded-full border border-white/20 bg-black/75 px-2.5 py-1 font-mono text-xs text-white/90 backdrop-blur-md">
+              <span className="whitespace-nowrap rounded-full border border-white/20 bg-black/75 px-2 py-0.5 font-mono text-[0.7rem] text-white/90 backdrop-blur-md sm:px-2.5 sm:py-1 sm:text-xs">
                 Set {Math.min(sets + 1, currentTargetSets)}/{currentTargetSets}
               </span>
-              <span className="rounded-full border border-white/20 bg-black/75 px-2.5 py-1 font-mono text-xs text-white/70 backdrop-blur-md">
+              <span className="whitespace-nowrap rounded-full border border-white/20 bg-black/75 px-2 py-0.5 font-mono text-[0.7rem] text-white/70 backdrop-blur-md sm:px-2.5 sm:py-1 sm:text-xs">
                 {formatClock(elapsed)}
               </span>
             </div>
@@ -779,16 +779,17 @@ export function RepRecorder({
           </div>
         ) : null}
 
-        {/* Rest Break Overlay between sets of the same exercise */}
+        {/* Rest and transition overlays scroll (mt-auto/mb-auto centre them when they fit)
+            because a landscape camera box on a phone is too short and would clip the button. */}
         {status === 'resting' ? (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/85 p-6 text-center backdrop-blur-md">
+          <div className="absolute inset-0 z-20 flex flex-col items-center overflow-y-auto bg-black/85 p-4 text-center backdrop-blur-md sm:p-6 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-emerald-400 font-bold">
               Set {sets} of {currentTargetSets} Complete!
             </p>
-            <h2 className="mt-1 font-display text-3xl font-bold text-white">Take a Breather</h2>
-            <div className="my-2 font-mono text-5xl font-bold text-[#2b66f2]">{restSeconds}s</div>
+            <h2 className="mt-1 font-display text-2xl font-bold text-white sm:text-3xl">Take a Breather</h2>
+            <div className="my-1 font-mono text-4xl font-bold text-[#2b66f2] sm:my-2 sm:text-5xl">{restSeconds}s</div>
 
-            <p className="mb-5 max-w-xs text-xs text-slate-300">
+            <p className="mb-3 max-w-xs text-xs text-slate-300 sm:mb-5">
               Catch your breath. Set {sets + 1} begins automatically when the timer runs out.
             </p>
             <Button variant="primary" size="lg" onClick={resumeAfterRest}>
@@ -799,8 +800,8 @@ export function RepRecorder({
 
         {/* Exercise Transition Overlay (Between multiple exercises) */}
         {status === 'transition' ? (
-          <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/85 p-6 text-center backdrop-blur-md">
-            <span className="text-4xl">🎉</span>
+          <div className="absolute inset-0 z-20 flex flex-col items-center overflow-y-auto bg-black/85 p-4 text-center backdrop-blur-md sm:p-6 [&>*:first-child]:mt-auto [&>*:last-child]:mb-auto">
+            <span className="text-3xl sm:text-4xl">🎉</span>
             <p className="mt-2 font-mono text-xs uppercase tracking-[0.2em] text-emerald-400 font-bold">
               Exercise {currentExerciseIdx + 1} of {routineList.length} Complete!
             </p>
@@ -813,7 +814,7 @@ export function RepRecorder({
 
             {/* Next Exercise Card Preview */}
             {routineList[currentExerciseIdx + 1] ? (
-              <div className="my-4 w-full max-w-sm rounded-2xl border border-white/20 bg-white/10 p-4 text-left space-y-1.5">
+              <div className="my-2 w-full max-w-sm rounded-2xl border border-white/20 bg-white/10 p-3 text-left space-y-1.5 sm:my-4 sm:p-4">
                 <span className="font-mono text-[0.65rem] uppercase tracking-wider text-[#2b66f2] bg-[#2b66f2]/20 px-2 py-0.5 rounded-full font-bold">
                   Up Next: Exercise {currentExerciseIdx + 2} of {routineList.length}
                 </span>

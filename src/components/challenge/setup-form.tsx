@@ -302,8 +302,8 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-4 outline-none', step !== 0 && 'hidden')}
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2b66f2]/10 font-mono text-xs font-bold text-[#2b66f2] ring-1 ring-[#2b66f2]/20">
                 1
               </span>
@@ -316,7 +316,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2]">
+            <span className="ml-10 self-start rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2] sm:ml-0 sm:shrink-0">
               {totalDays} Days Selected
             </span>
           </div>
@@ -362,7 +362,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           </div>
 
           {/* Custom Duration Input */}
-          <div className="flex items-center gap-2.5 pt-1.5 text-xs text-[#5a6678]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pt-1.5 text-xs text-[#5a6678]">
             <span className="font-semibold uppercase tracking-wider text-[0.7rem] text-[#0d1b2a]">
               Or custom duration:
             </span>
@@ -373,7 +373,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 min={1}
                 max={365}
                 {...register('totalDays', { valueAsNumber: true })}
-                className="h-8 px-2 text-center text-xs font-mono font-bold bg-white border-[#0d1b2a18] rounded-xl focus:border-[#2b66f2]"
+                className="h-10 px-2 text-center text-base font-mono font-bold bg-white border-[#0d1b2a18] rounded-xl focus:border-[#2b66f2] sm:h-8 sm:text-xs"
               />
             </div>
             <span>days (1–365)</span>
@@ -391,8 +391,8 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-4 outline-none', step !== 1 && 'hidden')}
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2b66f2]/10 font-mono text-xs font-bold text-[#2b66f2] ring-1 ring-[#2b66f2]/20">
                 2
               </span>
@@ -405,7 +405,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2]">
+            <span className="ml-10 self-start rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2] sm:ml-0 sm:shrink-0">
               {formatUSD(dailyStake)} / day
             </span>
           </div>
@@ -421,7 +421,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 type="button"
                 onClick={() => setValue('dailyStakeAmount', val, { shouldValidate: true })}
                 className={cn(
-                  'rounded-xl px-4 py-2 font-mono text-xs sm:text-sm font-bold transition-all cursor-pointer active:scale-95',
+                  'rounded-xl px-4 py-2.5 font-mono text-xs sm:py-2 sm:text-sm font-bold transition-all cursor-pointer active:scale-95',
                   dailyStake === val
                     ? 'border border-[#2b66f2] bg-[#2b66f2] text-white shadow-xs'
                     : 'border border-[#0d1b2a14] bg-white/70 hover:bg-white text-[#0d1b2a] hover:border-[#0d1b2a24]',
@@ -445,7 +445,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                   min={1}
                   max={10000}
                   placeholder="Amount"
-                  className="h-8.5 pl-6 pr-2 text-center text-xs font-mono font-bold bg-white border-[#0d1b2a18] rounded-xl focus:border-[#2b66f2]"
+                  className="h-10 pl-6 pr-2 text-center text-base font-mono font-bold bg-white border-[#0d1b2a18] rounded-xl focus:border-[#2b66f2] sm:h-8.5 sm:text-xs"
                   {...register('dailyStakeAmount', { valueAsNumber: true })}
                 />
               </div>
@@ -465,8 +465,8 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-4 outline-none', step !== 2 && 'hidden')}
         >
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-start gap-3">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2b66f2]/10 font-mono text-xs font-bold text-[#2b66f2] ring-1 ring-[#2b66f2]/20">
                 3
               </span>
@@ -480,7 +480,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800">
+            <span className="ml-10 self-start rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800 sm:ml-0 sm:shrink-0">
               {activeExercises.length} in Routine
             </span>
           </div>
@@ -563,7 +563,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                           {...register(`exercises.${idx}.targetSets` as const, {
                             valueAsNumber: true,
                           })}
-                          className="h-8 w-13 px-1 text-center text-xs font-mono font-bold bg-white border-[#0d1b2a18] rounded-lg"
+                          className="h-10 w-14 px-1 text-center text-base font-mono font-bold bg-white border-[#0d1b2a18] rounded-lg sm:h-8 sm:w-13 sm:text-xs"
                         />
                         <span className="text-[0.7rem] font-bold text-[#5a6678]">sets</span>
                       </div>
@@ -578,7 +578,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                           {...register(`exercises.${idx}.targetReps` as const, {
                             valueAsNumber: true,
                           })}
-                          className="h-8 w-15 px-1 text-center text-xs font-mono font-bold bg-white border-[#0d1b2a18] rounded-lg"
+                          className="h-10 w-16 px-1 text-center text-base font-mono font-bold bg-white border-[#0d1b2a18] rounded-lg sm:h-8 sm:w-15 sm:text-xs"
                         />
                         <span className="text-[0.7rem] font-bold text-[#5a6678]">
                           {cat.repsUnit}
@@ -587,7 +587,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
 
                       {cat.type === 'custom_gesture' ? (
                         <select
-                          className="h-8 rounded-lg border border-[#0d1b2a18] bg-white px-1.5 text-[0.7rem] font-semibold text-[#0d1b2a]"
+                          className="h-10 rounded-lg border border-[#0d1b2a18] bg-white px-1.5 text-base font-semibold text-[#0d1b2a] sm:h-8 sm:text-[0.7rem]"
                           {...register(`exercises.${idx}.customGesture` as const)}
                         >
                           {Object.entries(CUSTOM_GESTURE_LABELS).map(([val, label]) => (
@@ -606,7 +606,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                           shouldValidate: true,
                         })
                       }
-                      className="p-1.5 rounded-lg text-[#5a6678] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
+                      className="grid size-10 shrink-0 place-items-center rounded-lg text-[#5a6678] hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer sm:size-8"
                       title="Remove exercise"
                     >
                       <Trash2 className="size-4" />
@@ -648,7 +648,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-5 outline-none', step !== 3 && 'hidden')}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="grid size-6 place-items-center rounded-full bg-[#2b66f2] text-white shadow-xs">
                 <Sparkles className="size-3.5" />
@@ -696,19 +696,19 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4">
+            <div className="min-w-0 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-3 sm:p-4">
               <span className="text-[0.7rem] font-bold uppercase tracking-wider text-emerald-800">
                 If you show up every day
               </span>
-              <p className="mt-0.5 font-mono text-2xl font-extrabold text-[#0d1b2a]">
+              <p className="mt-0.5 break-words font-mono text-xl font-extrabold text-[#0d1b2a] sm:text-2xl">
                 {formatUSD(0)}
               </p>
             </div>
-            <div className="rounded-2xl border border-rose-500/20 bg-rose-50 p-4">
+            <div className="min-w-0 rounded-2xl border border-rose-500/20 bg-rose-50 p-3 sm:p-4">
               <span className="text-[0.7rem] font-bold uppercase tracking-wider text-rose-800">
                 The most you can be charged
               </span>
-              <p className="mt-0.5 font-mono text-2xl font-extrabold text-[#0d1b2a]">
+              <p className="mt-0.5 break-words font-mono text-xl font-extrabold text-[#0d1b2a] sm:text-2xl">
                 {formatUSD(total)}
               </p>
               <p className="text-[0.7rem] text-rose-800">
@@ -722,12 +722,12 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
             <Label className="text-[0.7rem] font-bold text-[#5a6678] uppercase tracking-wider">
               Start Date
             </Label>
-            <div className="grid grid-cols-2 gap-2.5 max-w-xs">
+            <div className="grid grid-cols-2 gap-2.5 sm:max-w-xs">
               <label className="flex items-center gap-2 rounded-xl border border-[#0d1b2a14] bg-white/70 p-2.5 cursor-pointer hover:border-[#2b66f2]/50 hover:bg-white transition-all">
                 <input
                   type="radio"
                   value="0"
-                  className="accent-[#2b66f2] size-3.5 cursor-pointer"
+                  className="accent-[#2b66f2] size-4 cursor-pointer"
                   {...register('startDayOffset')}
                 />
                 <span className="text-xs font-bold text-[#0d1b2a]">Start Today</span>
@@ -736,7 +736,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 <input
                   type="radio"
                   value="1"
-                  className="accent-[#2b66f2] size-3.5 cursor-pointer"
+                  className="accent-[#2b66f2] size-4 cursor-pointer"
                   {...register('startDayOffset')}
                 />
                 <span className="text-xs font-bold text-[#0d1b2a]">Start Tomorrow</span>

@@ -45,7 +45,7 @@ export function ScienceSection() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-8 md:grid-cols-3">
+        <div className="mt-14 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
           {PILLARS.map((p, idx) => {
             const Icon = p.icon
             return (

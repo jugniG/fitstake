@@ -30,7 +30,7 @@ export function FounderStory() {
 
             {/* Streak Badge */}
             <div className="inline-flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-3.5 py-1.5 text-xs font-bold text-amber-800">
-              <Flame className="size-4 text-amber-600 motion-safe:animate-bounce" />
+              <Flame className="size-4 shrink-0 text-amber-600 motion-safe:animate-bounce" />
               <span>Personal streak: Day 10 (20 push-ups + 20 squats + 20 leg raises)</span>
             </div>
           </div>

@@ -22,6 +22,13 @@
   --font-mono: 'SFMono-Regular', 'Cascadia Mono', 'Roboto Mono', ui-monospace, monospace;
 }
 
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @layer base {
   :root {
     color-scheme: light;
@@ -34,6 +41,12 @@
     color: #0d1b2a;
   }
 
+  /* Backstop against decorations pushing the page sideways on phones. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     margin: 0;
     min-height: 100dvh;
@@ -43,7 +56,6 @@
       rgba(43, 102, 242, 0.08),
       transparent 60%
     );
-    background-attachment: fixed;
     color: #0d1b2a;
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
@@ -160,10 +172,13 @@
     cursor: pointer;
     text-decoration: none;
   }
-  .btn-quippy:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 5px 0 0 #1f4fc0;
-    color: #fff;
+  /* Hover lifts only on real pointers; on touch they stick after a tap. */
+  @media (hover: hover) {
+    .btn-quippy:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 5px 0 0 #1f4fc0;
+      color: #fff;
+    }
   }
   .btn-quippy:active {
     transform: translateY(3px);
@@ -189,10 +204,12 @@
     cursor: pointer;
     text-decoration: none;
   }
-  .btn-quippy-secondary:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 4px 0 0 rgba(13, 27, 42, 0.14);
-    color: #0d1b2a;
+  @media (hover: hover) {
+    .btn-quippy-secondary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 0 0 rgba(13, 27, 42, 0.14);
+      color: #0d1b2a;
+    }
   }
   .btn-quippy-secondary:active {
     transform: translateY(2px);
@@ -244,12 +261,14 @@
       box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1),
       border-color 0.25s ease;
   }
-  .card-hover-lift:hover {
-    transform: translateY(-4px);
-    box-shadow:
-      0 12px 30px -8px rgba(13, 27, 42, 0.08),
-      0 4px 6px -4px rgba(13, 27, 42, 0.04);
-    border-color: rgba(43, 102, 242, 0.35);
+  @media (hover: hover) {
+    .card-hover-lift:hover {
+      transform: translateY(-4px);
+      box-shadow:
+        0 12px 30px -8px rgba(13, 27, 42, 0.08),
+        0 4px 6px -4px rgba(13, 27, 42, 0.04);
+      border-color: rgba(43, 102, 242, 0.35);
+    }
   }
 
   .animate-float {

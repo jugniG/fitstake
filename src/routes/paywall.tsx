@@ -237,12 +237,12 @@ function PaywallPage() {
           </p>
         ) : null}
 
-        <div className="flex justify-center gap-5">
+        <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
           {draft && !access.hasAccess ? (
             <button
               type="button"
               onClick={() => void navigate({ to: '/setup' })}
-              className="text-xs font-bold text-[#2b66f2] underline-offset-2 hover:underline"
+              className="inline-flex min-h-10 items-center px-2 text-xs font-bold text-[#2b66f2] underline-offset-2 hover:underline"
             >
               Edit my challenge
             </button>
@@ -251,7 +251,7 @@ function PaywallPage() {
             <button
               type="button"
               onClick={() => void navigate({ to: '/dashboard' })}
-              className="text-xs font-bold text-[#2b66f2] underline-offset-2 hover:underline"
+              className="inline-flex min-h-10 items-center px-2 text-xs font-bold text-[#2b66f2] underline-offset-2 hover:underline"
             >
               Back to the app
             </button>
@@ -262,7 +262,7 @@ function PaywallPage() {
               await signOut()
               void navigate({ to: '/' })
             }}
-            className="text-xs font-bold text-[#5a6678] underline-offset-2 hover:underline"
+            className="inline-flex min-h-10 items-center px-2 text-xs font-bold text-[#5a6678] underline-offset-2 hover:underline"
           >
             Sign out
           </button>

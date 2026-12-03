@@ -39,7 +39,7 @@ const variantStyles: Record<ButtonVariant, string> = {
 const sizeStyles: Record<ButtonSize, string> = {
   default: 'h-10 px-5 py-2 text-sm',
   md: 'h-10 px-5 py-2 text-sm',
-  sm: 'h-8 px-3.5 text-xs',
+  sm: 'h-10 px-3.5 text-xs sm:h-8',
   lg: 'h-12 px-7 text-base',
   icon: 'size-10 p-0 grid place-items-center',
 }

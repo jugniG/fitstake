@@ -5,10 +5,10 @@ import { ContactEmail } from '#/components/contact-email'
 
 export function FinalCta() {
   return (
-    <footer className="border-t border-[#0d1b2a14] bg-[#faf8f5] pt-20 pb-12">
+    <footer className="border-t border-[#0d1b2a14] bg-[#faf8f5] pt-16 pb-[max(3rem,env(safe-area-inset-bottom))] sm:pt-20">
       <div className="mx-auto max-w-4xl px-5 text-center">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-[#2b66f2]/20 bg-[#2b66f2]/5 px-4 py-1.5 text-xs font-bold text-[#0d1b2a] shadow-xs">
-          <span className="size-2 rounded-full bg-[#2b66f2] motion-safe:animate-pulse" />
+        <div className="mb-6 inline-flex items-center gap-2 rounded-2xl border border-[#2b66f2]/20 bg-[#2b66f2]/5 px-4 py-1.5 text-xs font-bold text-[#0d1b2a] shadow-xs sm:rounded-full">
+          <span className="size-2 shrink-0 rounded-full bg-[#2b66f2] motion-safe:animate-pulse" />
           <span>
             Finally, a fitness app that actually gives you a fit body by the end of the year.
           </span>

@@ -130,17 +130,18 @@ export function ExerciseDrawer({
       aria-labelledby="exercise-drawer-title"
       className="fixed inset-x-0 bottom-0 top-auto z-50 m-0 w-full max-w-2xl mx-auto rounded-t-3xl border-t border-[#0d1b2a14] bg-white p-0 shadow-2xl backdrop:bg-black/40 backdrop:backdrop-blur-xs overscroll-contain transition-transform"
       style={{
-        maxHeight: '88vh',
+        // dvh, not vh: on mobile Safari vh ignores the URL bar and pushes the Done bar off screen.
+        maxHeight: '88dvh',
       }}
     >
-      <div className="flex flex-col h-full max-h-[88vh]">
+      <div className="flex flex-col h-full max-h-[88dvh]">
         {/* Top Drag Handle */}
         <div className="pt-3 pb-1 text-center shrink-0">
           <div className="mx-auto h-1.5 w-12 rounded-full bg-[#0d1b2a1a]" />
         </div>
 
         {/* Drawer Header */}
-        <div className="flex items-start justify-between border-b border-[#0d1b2a10] px-6 py-4 shrink-0">
+        <div className="flex items-start justify-between gap-3 border-b border-[#0d1b2a10] px-4 py-4 shrink-0 sm:px-6">
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#2b66f2]">
@@ -164,14 +165,14 @@ export function ExerciseDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close exercise pool"
-            className="rounded-full p-2 text-[#5a6678] hover:bg-[#faf8f5] hover:text-[#0d1b2a] cursor-pointer"
+            className="grid size-10 shrink-0 place-items-center rounded-full text-[#5a6678] hover:bg-[#faf8f5] hover:text-[#0d1b2a] cursor-pointer"
           >
             <X className="size-5" />
           </button>
         </div>
 
         {/* Category Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto px-6 py-3 border-b border-[#0d1b2a08] bg-[#faf8f5]/60 shrink-0 scrollbar-none">
+        <div className="flex items-center gap-1.5 overflow-x-auto px-4 py-3 sm:px-6 border-b border-[#0d1b2a08] bg-[#faf8f5]/60 shrink-0 scrollbar-none">
           {[
             { id: 'all', label: 'All Exercises (3)' },
             { id: 'upper', label: 'Chest & Arms' },
@@ -182,7 +183,7 @@ export function ExerciseDrawer({
               key={cat.id}
               type="button"
               onClick={() => setFilter(cat.id as typeof filter)}
-              className={`rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+              className={`rounded-full px-3.5 py-2 text-xs font-bold whitespace-nowrap transition-all cursor-pointer sm:px-3 sm:py-1 ${
                 filter === cat.id
                   ? 'bg-[#2b66f2] text-white shadow-xs'
                   : 'bg-white border border-[#0d1b2a14] text-[#5a6678] hover:text-[#0d1b2a]'
@@ -194,7 +195,7 @@ export function ExerciseDrawer({
         </div>
 
         {/* Scrollable Exercise List */}
-        <div className="overflow-y-auto px-6 py-4 space-y-4 flex-1">
+        <div className="min-h-0 overflow-y-auto px-4 py-4 space-y-4 flex-1 sm:px-6">
           {filteredExercises.map((cat) => {
             const activeItem = routine.find((r) => r.exerciseType === cat.type)
             const isAdded = Boolean(activeItem)
@@ -264,7 +265,7 @@ export function ExerciseDrawer({
                           type="button"
                           onClick={() => onToggleExercise(cat)}
                           title="Remove from routine"
-                          className="rounded-xl border border-rose-200 bg-rose-50 p-2 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer"
+                          className="grid size-10 place-items-center rounded-xl border border-rose-200 bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors cursor-pointer sm:size-8"
                         >
                           <Trash2 className="size-3.5" />
                         </button>
@@ -303,7 +304,7 @@ export function ExerciseDrawer({
                             activeItem?.customGesture,
                           )
                         }
-                        className="h-8 text-xs font-mono font-bold"
+                        className="h-10 text-base font-mono font-bold sm:h-8 sm:text-xs"
                       />
                     </div>
 
@@ -324,7 +325,7 @@ export function ExerciseDrawer({
                             activeItem?.customGesture,
                           )
                         }
-                        className="h-8 text-xs font-mono font-bold"
+                        className="h-10 text-base font-mono font-bold sm:h-8 sm:text-xs"
                       />
                     </div>
 
@@ -334,7 +335,7 @@ export function ExerciseDrawer({
                           Gesture
                         </Label>
                         <select
-                          className="flex h-8 w-full rounded-2xl border border-[#0d1b2a1a] bg-white px-2 text-xs font-semibold text-[#0d1b2a] shadow-xs focus-visible:border-[#2b66f2] focus-visible:outline-none"
+                          className="flex h-10 w-full rounded-2xl border border-[#0d1b2a1a] bg-white px-2 text-base font-semibold sm:h-8 sm:text-xs text-[#0d1b2a] shadow-xs focus-visible:border-[#2b66f2] focus-visible:outline-none"
                           value={activeItem?.customGesture ?? 'pinch'}
                           onChange={(e) =>
                             onUpdateExercise(
@@ -361,16 +362,16 @@ export function ExerciseDrawer({
         </div>
 
         {/* Drawer Bottom Done Action */}
-        <div className="border-t border-[#0d1b2a10] bg-[#faf8f5] px-6 py-4 flex items-center justify-between gap-4 shrink-0">
-          <p className="text-xs font-mono font-bold text-[#0d1b2a]">
-            <span className="text-[#2b66f2]">{routine.length}</span> movements configured in daily
-            routine
+        <div className="border-t border-[#0d1b2a10] bg-[#faf8f5] px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 shrink-0 sm:px-6">
+          <p className="min-w-0 text-xs font-mono font-bold text-[#0d1b2a]">
+            <span className="text-[#2b66f2]">{routine.length}</span> movements
+            <span className="hidden sm:inline"> configured in daily routine</span>
           </p>
           <Button
             type="button"
             variant="primary"
             onClick={onClose}
-            className="font-bold px-6 cursor-pointer"
+            className="shrink-0 font-bold px-6 cursor-pointer"
           >
             Save & Done
           </Button>

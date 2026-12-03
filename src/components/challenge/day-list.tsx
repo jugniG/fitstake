@@ -25,20 +25,22 @@ export function DayList({ days }: { days: DashboardView['days'] }) {
             return (
               <li
                 key={d.dayNumber}
-                className="flex items-center justify-between px-5 py-3.5 transition-colors hover:bg-[#faf8f5]/60"
+                className="flex items-center justify-between gap-3 px-4 py-3.5 transition-colors hover:bg-[#faf8f5]/60 sm:px-5"
               >
-                <div className="flex items-center gap-3">
-                  <span className="grid size-7 place-items-center rounded-lg bg-[#eef3fb] font-mono text-xs font-bold text-[#2b66f2]">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-[#eef3fb] font-mono text-xs font-bold text-[#2b66f2]">
                     {d.dayNumber}
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <span className="text-sm font-bold text-[#0d1b2a]">Day {d.dayNumber}</span>
-                    <span className="ml-2 text-xs text-[#5a6678]">
+                    <span className="block text-xs text-[#5a6678] sm:ml-2 sm:inline">
                       Due {formatDate(d.windowEndUtc)}
                     </span>
                   </div>
                 </div>
-                <Badge variant={badge.variant}>{badge.label}</Badge>
+                <Badge variant={badge.variant} className="shrink-0">
+                  {badge.label}
+                </Badge>
               </li>
             )
           })}

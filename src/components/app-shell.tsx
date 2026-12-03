@@ -15,7 +15,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-[#0d1b2a14] bg-[#faf8f5]/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-[#0d1b2a14] bg-[#faf8f5]/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link to="/dashboard" className="group flex min-w-0 items-center gap-3">
             <BrandMark className="size-7 text-[#2b66f2] transition-transform duration-300 group-hover:rotate-[-6deg]" />
@@ -32,7 +32,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/history"
               className={cn(
-                'rounded-xl px-3 py-1.5 text-xs font-bold transition-all',
+                'inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold transition-all',
                 pathname === '/history'
                   ? 'bg-[#2b66f2]/10 text-[#2b66f2]'
                   : 'text-[#5a6678] hover:bg-white hover:text-[#0d1b2a]',
@@ -46,7 +46,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 await signOut()
                 void navigate({ to: '/' })
               }}
-              className="btn-quippy-secondary px-3.5 py-1.5 text-xs font-bold"
+              className="btn-quippy-secondary inline-flex min-h-10 shrink-0 items-center px-3.5 text-xs font-bold"
             >
               Sign out
             </button>
@@ -56,7 +56,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <main
         id="main-content"
-        className="mx-auto w-full max-w-3xl flex-1 px-4 pt-7 pb-12 sm:px-6 sm:pt-10"
+        className="mx-auto w-full max-w-3xl flex-1 px-4 pt-7 pb-[max(3rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-10"
       >
         {children}
       </main>

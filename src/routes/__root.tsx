@@ -21,8 +21,8 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
-      { name: 'theme-color', content: '#070807' },
-      { name: 'color-scheme', content: 'dark' },
+      { name: 'theme-color', content: '#faf8f5' },
+      { name: 'color-scheme', content: 'light' },
       { title: SITE_TITLE },
       { name: 'description', content: SITE_DESCRIPTION },
       // Link previews (WhatsApp, X, LinkedIn, Slack). Crawlers need an absolute image URL.
