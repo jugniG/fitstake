@@ -302,7 +302,8 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-4 outline-none', step !== 0 && 'hidden')}
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          {/* Stacked, not side by side: a badge column squeezed the question into a narrow column. */}
+          <div className="space-y-2">
             <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2b66f2]/10 font-mono text-xs font-bold text-[#2b66f2] ring-1 ring-[#2b66f2]/20">
                 1
@@ -316,7 +317,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 </p>
               </div>
             </div>
-            <span className="ml-10 self-start rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2] sm:ml-0 sm:shrink-0">
+            <span className="ml-10 inline-flex rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2]">
               {totalDays} Days Selected
             </span>
           </div>
@@ -391,7 +392,8 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-4 outline-none', step !== 1 && 'hidden')}
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          {/* Stacked, not side by side: a badge column squeezed the question into a narrow column. */}
+          <div className="space-y-2">
             <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2b66f2]/10 font-mono text-xs font-bold text-[#2b66f2] ring-1 ring-[#2b66f2]/20">
                 2
@@ -405,7 +407,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 </p>
               </div>
             </div>
-            <span className="ml-10 self-start rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2] sm:ml-0 sm:shrink-0">
+            <span className="ml-10 inline-flex rounded-full bg-[#2b66f2]/10 px-3 py-1 font-mono text-xs font-bold text-[#2b66f2]">
               {formatUSD(dailyStake)} / day
             </span>
           </div>
@@ -465,7 +467,8 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-4 outline-none', step !== 2 && 'hidden')}
         >
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+          {/* Stacked, not side by side: a badge column squeezed the question into a narrow column. */}
+          <div className="space-y-2">
             <div className="flex min-w-0 items-start gap-3">
               <span className="grid size-7 shrink-0 place-items-center rounded-full bg-[#2b66f2]/10 font-mono text-xs font-bold text-[#2b66f2] ring-1 ring-[#2b66f2]/20">
                 3
@@ -480,7 +483,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                 </p>
               </div>
             </div>
-            <span className="ml-10 self-start rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800 sm:ml-0 sm:shrink-0">
+            <span className="ml-10 inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono text-xs font-bold text-emerald-800">
               {activeExercises.length} in Routine
             </span>
           </div>
@@ -648,16 +651,16 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
           tabIndex={-1}
           className={cn('space-y-5 outline-none', step !== 3 && 'hidden')}
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <span className="grid size-6 place-items-center rounded-full bg-[#2b66f2] text-white shadow-xs">
+              <span className="grid size-6 shrink-0 place-items-center rounded-full bg-[#2b66f2] text-white shadow-xs">
                 <Sparkles className="size-3.5" />
               </span>
               <h2 className="font-display text-base font-bold text-[#0d1b2a] sm:text-lg">
                 Review your commitment
               </h2>
             </div>
-            <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+            <div className="ml-8 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
               <ShieldCheck className="size-3.5" /> Nothing charged today
             </div>
           </div>
@@ -730,7 +733,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                   className="accent-[#2b66f2] size-4 cursor-pointer"
                   {...register('startDayOffset')}
                 />
-                <span className="text-xs font-bold text-[#0d1b2a]">Start Today</span>
+                <span className="text-xs font-bold text-[#0d1b2a]">Today</span>
               </label>
               <label className="flex items-center gap-2 rounded-xl border border-[#0d1b2a14] bg-white/70 p-2.5 cursor-pointer hover:border-[#2b66f2]/50 hover:bg-white transition-all">
                 <input
@@ -739,7 +742,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
                   className="accent-[#2b66f2] size-4 cursor-pointer"
                   {...register('startDayOffset')}
                 />
-                <span className="text-xs font-bold text-[#0d1b2a]">Start Tomorrow</span>
+                <span className="text-xs font-bold text-[#0d1b2a]">Tomorrow</span>
               </label>
             </div>
             {late ? (
@@ -774,7 +777,7 @@ export function SetupForm({ hasPlan }: { hasPlan: boolean }) {
               className="flex-1 py-4 text-base shadow-sm flex items-center justify-center gap-2 font-bold cursor-pointer"
               disabled={isSubmitting || activeExercises.length === 0}
             >
-              {hasPlan ? <>Authorize payment</> : <>Next: choose your plan</>}{' '}
+              {hasPlan ? 'Set up payment' : 'Next'}
               <ArrowRight className="size-4" />
             </Button>
           </div>

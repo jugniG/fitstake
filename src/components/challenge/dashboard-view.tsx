@@ -142,14 +142,10 @@ export function DashboardView({
       {/* Active Challenge Header Card */}
       <Card className="p-6 sm:p-7">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0d1b2a10] pb-4">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#5a6678]">
-              Active Challenge
-            </span>
-            <Badge variant={challenge.status === 'active' ? 'success' : 'warning'}>
-              {statusLabel(challenge.status)}
-            </Badge>
-          </div>
+          {/* Only problems get a badge; a running challenge needs no label. */}
+          {challenge.status !== 'active' ? (
+            <Badge variant="warning">{statusLabel(challenge.status)}</Badge>
+          ) : null}
           <span className="flex items-center gap-1.5 text-xs font-bold text-[#5a6678]">
             <ShieldCheck className="size-4" /> {formatUSD(challenge.dailyStakeAmount)} per missed
             day
